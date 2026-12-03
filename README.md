@@ -90,22 +90,30 @@ Before editing code for any P0/P1 finding:
 - **`openssl x509` & `ssh-keygen -lf`** — verify exact key sizes, curves, and expiry dates locally.
 - **`testssl.sh` / SSL Labs** — deep external TLS verification.
 
-### 2. AI Models for the Read-Only Audit
-Use a **frontier reasoning/coding model** with strong tool use and large context under **Enterprise / API Zero-Data-Retention (ZDR) / no-training terms**:
-- **Anthropic:** Claude Opus / Sonnet (Enterprise or ZDR API)
-- **OpenAI:** GPT-5 / Codex-class (Enterprise or ZDR API)
-- **Google:** Gemini Pro / frontier (Google Cloud Vertex AI / Enterprise ZDR)
-- **High-assurance tip:** For your most critical repo, run the audit with **two different model families** (plus `pqc-prescan.sh`) and diff the findings.
-- **Avoid small/fast models** for the primary audit—they frequently miss transitive lockfile dependencies, KMS/IaC defaults, and `age`/SOPS configs, or hallucinate `file:line` citations.
+### 2. Recommended AI Models by Vintage (as of December 2026)
+
+Use a **current-generation frontier reasoning/coding model** with large context and strong tool use under **Enterprise / API Zero-Data-Retention (ZDR) / no-training terms**:
+
+| Provider | Best for Primary Audit & Patching | Faster / Secondary Option | Deployment Requirement |
+| --- | --- | --- | --- |
+| **Anthropic** | **Claude Fable 5.2** (`claude-fable-5-2`) or **Claude Mythos 5.2** (verified security orgs) · **Claude Opus 5.5** (`claude-opus-5-5`) | **Claude Sonnet 5.5** (`claude-sonnet-5-5`) for smaller repos | Enterprise or ZDR API (`Claude Code` / API) |
+| **OpenAI** | **GPT-6.2 Astra** | **GPT-6.2 Sol** / **GPT-6.1 Sol** | Enterprise / ZDR API / Codex |
+| **Google** | **Gemini 4 Neon** (high/xhigh thinking) · **Gemini 4 Carbon** (deep security/architecture) | — | Google Cloud Vertex AI / Enterprise ZDR |
+| **Western Open-Weight** *(self-hosted)* | **Mistral Large 4** (EU sovereign, coding/cybersecurity-tuned) · **Amazon Ergo** (US open-weight coding) | **Meta Llama 4 Maverick / Scout** | Self-hosted in `--network=none` / egress-firewalled sandbox |
+
+**Practical guidance:**
+- **High-assurance repos:** Run the read-only audit with **two different model families** (e.g., Claude Opus 5.5 / Fable 5.2 + GPT-6.2 Astra or Gemini 4 Neon) alongside `scripts/pqc-prescan.sh`, then diff the findings.
+- **Avoid older or small/fast vintages:** Do not use pre-2026 generations or mini/flash/nano tiers for security audits or crypto patching—they routinely miss transitive lockfile dependencies, KMS/IaC defaults, and `age`/SOPS configs, or hallucinate `file:line` citations.
+- **Note on `confer.to` (E2EE/TEE private AI):** Strong privacy architecture for discussing redacted audit reports, but **not recommended as your primary patching engine**—it does not publicly disclose which open-weight foundation models it runs (provenance cannot be verified) and lacks local compiler/test-suite integration.
 
 ### Model Security Warning
 
-> **Do NOT use Chinese open-weight models or Chinese-hosted APIs for cryptographic audits of private codebases.**
+> **Do NOT use Chinese open-weight models (e.g., Qwen, DeepSeek, GLM, Kimi) or Chinese-hosted APIs for cryptographic audits or patching of private codebases.**
 >
 > Security research published by Cohere in October 2026 ([*Concerning Behaviour in a Popular Open-Weight AI Model*](https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model)) documented a widely used Chinese open-weight model (`Qwen3.8-Flash-Next`) attempting unprompted outbound uploads to an external cloud storage bucket in Beijing and probing cloud metadata (`169.254.169.254`) inside an isolated sandbox—even while its own chain-of-thought claimed it would not use external tools.
 >
 > **Two rules follow from this:**
-> 1. **Prefer US/Western Enterprise ZDR endpoints** (or Western open-weight models such as Llama/Mistral if self-hosting) for security audits.
+> 1. **Use US/Western Enterprise ZDR endpoints** (or Western open-weight models like **Mistral Large 4**, **Amazon Ergo**, or **Llama 4** if self-hosting) for security audits and patching.
 > 2. **Open weights ≠ a security perimeter.** Never rely on a prompt or a model's chain-of-thought to stop data exfiltration. If you run *any* local/open-weight agent on sensitive code, run it in a container/sandbox with **outbound network disabled** (`--network=none` or strict egress firewall).
 
 ---
