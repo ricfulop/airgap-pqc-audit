@@ -26,6 +26,12 @@ command -v openssl >/dev/null 2>&1 && HAS_OPENSSL=1
 HAS_SSH_KEYGEN=0
 command -v ssh-keygen >/dev/null 2>&1 && HAS_SSH_KEYGEN=1
 
+progress() {
+  if [ -t 2 ]; then
+    printf '[pqc-prescan] %s\n' "$1" >&2
+  fi
+}
+
 search_code() {
   local pattern="$1"
   local max_lines="${2:-120}"
@@ -74,6 +80,7 @@ echo
 echo "> **Security reminder:** Do not commit this output to a repository. Store it in a restricted security workspace."
 echo
 
+progress "Step 1/5: Inventorying runtimes, containers, and lockfiles..."
 echo "## 1. Runtime, Container & Lockfile Inventory"
 find "$TARGET" \
   \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target \) -prune -o \
@@ -89,6 +96,7 @@ find "$TARGET" \
   done
 echo
 
+progress "Step 2/5: Inspecting key, certificate, and SSH files (metadata only)..."
 echo "## 2. Key, Certificate & SSH Files (Metadata Only)"
 KEY_FILES="$(find "$TARGET" \
   \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target \) -prune -o \
@@ -118,6 +126,7 @@ else
 fi
 echo
 
+progress "Step 3/5: Checking SOPS / age / GPG / SealedSecrets configs..."
 echo "## 3. Secrets-at-Rest & Encryption Configs (SOPS / age / SealedSecrets / Vault / GPG)"
 SECRETS_FILES="$(find "$TARGET" \
   \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target \) -prune -o \
@@ -135,6 +144,7 @@ else
 fi
 echo
 
+progress "Step 4/5: Scanning source & configs for asymmetric crypto / 256-bit ECC / TLS / KMS..."
 echo "## 4. High-Signal Asymmetric Crypto, 256-bit ECC, TLS, JWT & KMS Matches (capped at 120 lines)"
 echo '```text'
 MATCHES="$(search_code 'P-256|prime256v1|secp256r1|secp256k1|X25519|Ed25519|ES256|EdDSA|RS256|RS384|RS512|PS256|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P256|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|ssl_ciphers|ssl_ecdh_curve|CurvePreferences|CipherSuites|TLSv1\.2|TLS_1_2|ML-KEM|ML-DSA|X25519MLKEM768|cosign|sigstore|age1[a-z0-9]{10,}' 120)"
@@ -146,6 +156,7 @@ fi
 echo '```'
 echo
 
+progress "Step 5/5: Scanning for legacy hashes & ciphers (SHA-1 / MD5 / AES-128)..."
 echo "## 5. Legacy Symmetric & Hash Matches (SHA-1 / MD5 / AES-128 / 3DES / RC4 — capped at 80 lines)"
 echo '```text'
 LEGACY="$(search_code 'SHA-?1|sha1|MD5|md5|AES[-_]?128|aes-128|3DES|DES-EDE|RC4|AES/.*ECB' 80)"
@@ -161,3 +172,4 @@ echo "## Next Steps"
 echo "1. Review matches above and verify whether any private key files are non-test."
 echo "2. Run \`prompts/pqc-audit.md\` with a trusted ZDR/Enterprise model to map exact risk, runtime defaults, and migration hazards."
 echo "3. Before editing code, run \`prompts/pqc-migration-preflight.md\` and check \`docs/safe-migration-playbook.md\` so you don't brick production."
+progress "Done."
