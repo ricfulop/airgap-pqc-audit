@@ -27,7 +27,7 @@ Verification, redaction & hygiene rules:
 - No outbound network: Do not fetch external URLs or send repository details to external services during this audit. If you cannot confirm something from local repo files alone—including a library version's default TLS groups or hybrid ML-KEM support—place it in "Unverified – needs check" rather than guessing.
 - Redaction: Mask cloud account IDs, full KMS/HSM ARNs (keep only the last 4 characters), and internal bastion IPs/hostnames. Never output private key material, raw tokens, or certificate bodies.
 - Safe key/cert inspection: Inspect actual `.pem`/`.crt`/`.pub` files with read-only metadata commands (e.g., `openssl x509 -noout -text`, `ssh-keygen -lf`) to confirm exact curve/key size and expiry without printing private keys.
-- Test/vendor filtering: Exclude test/mock/example keys, certs, and vendored/`node_modules` source (except lockfiles) from the main table. Summarize excluded test fixtures briefly at the end, and flag immediately at the top if any non-test private key appears committed.
+- Test/docs/vendor filtering: Exclude test/mock/example keys, certs, documentation prose (`.md`, `.txt`, `.rst`), and vendored/`node_modules` source (except lockfiles) from the main table. Summarize excluded test fixtures briefly at the end, and flag immediately at the top if any non-test private key appears committed.
 
 Priority tiers (use these exact labels throughout):
 - P0: Long-lived encrypted data / key exchange (harvest-now-decrypt-later) and internet-facing TLS without hybrid PQC
@@ -65,5 +65,5 @@ List everything referenced in config, env, or code that lives outside this repo 
 
 6. Wave-by-Wave Remediation Plan & Re-Scan Loop:
 - Group fixes into strict waves: Wave 0 (committed private keys, if any) -> Wave 1 (P0) -> Wave 2 (P1) -> Wave 3 (P2) -> Wave 4 (P3), stating the item count per wave.
-- Remind me to work on a clean, credential-free git branch per wave (one surface per PR), verify in staging first, then return to `https://ricfulop.github.io/airgap-pqc-audit/` (or re-run `scripts/pqc-prescan.sh`) to re-scan and verify each wave reaches 0 before moving to the next.
+- Remind me to work on a clean, credential-free git branch per wave (one surface per PR), verify in staging first, then return to `https://ricfulop.github.io/airgap-pqc-audit/` and click **Re-Scan & Verify Fix** (or re-run `scripts/pqc-prescan.sh` / diff a saved `.pqcvault`) to confirm each wave reaches 0 with zero regressions before moving to the next.
 ```

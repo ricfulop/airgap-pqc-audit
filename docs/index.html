@@ -2125,9 +2125,9 @@
           'Required safety & step-by-step workflow:',
           '1. ISOLATE FIRST: Create and switch to a clean git branch (e.g., `' + branchName + '`) before editing any file. Never push directly to `main`, never print or read `.env.production` / real production secrets, and never point commands at production databases or live KMS keys.',
           '2. PRE-FLIGHT CHECK (read-only first): Inspect all callers, DB column widths, 4 KB browser cookie/header limits, active user sessions, and external counterparties touching this file. Explain your findings in plain English (no unexplained jargon) and end with a verdict: `SAFE TO STAGE`, `NEEDS DUAL-ACCEPT FIRST`, or `BLOCKED`. Ask my permission before modifying any database schema or login/auth flow.',
-          '3. MINIMAL SAFE PATCH + VERIFICATION TEST: If safe, make the smallest backward-compatible change (widen schemas or enable dual-accept / hybrid fallback first), write or run an automated verification test proving both new and legacy paths work without truncation, and give me a 1-step undo/rollback instruction.',
+          '3. MINIMAL SAFE PATCH + ZERO-TRUST VERIFICATION: If safe, make the smallest backward-compatible change (widen schemas or enable dual-accept / hybrid fallback first), add or run an independent deterministic verification check (round-trip differential/property test for legacy ciphertexts, size-bound / Kani / Verus / CBMC check against DB columns and 4 KB cookies, TLA+ rollover invariant for critical auth/KMS flows, or NIST ACVP KAT vectors), and give me a 1-step <5-minute undo/rollback instruction.',
           '4. VERIFY & LOOP BACK: At the end of your reply, remind me to:',
-          '   (a) test the change in staging (and run `scripts/check-tls-pqc.sh` if TLS changed),',
+          '   (a) test the change in staging (and run `scripts/check-tls-pqc.sh --strict` if TLS changed),',
           '   (b) return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix",',
           '   (c) confirm `' + f.location + '` is resolved with 0 new issues before moving to ' + curr.next + '.'
         ].join('\n');
@@ -2150,7 +2150,7 @@
           '1. ISOLATE FIRST: Start by creating a clean git branch `' + curr.branch + '` (never edit `main` directly). Do not read or modify production credentials, `.env.production`, live databases, or live KMS policies.',
           '2. PLAIN ENGLISH + SMALL STEPS: Explain what you are changing in plain English. Do NOT lump unrelated systems into one giant edit—group only tightly related items into small, testable steps.',
           '3. PRE-FLIGHT BEFORE EDITING: Check callers, DB column lengths, 4 KB browser cookie limits, dual-accept / hybrid fallback, and a <5-minute undo/rollback plan. Stop and ask me before touching auth, sessions, or database schemas.',
-          '4. PROVE IT WORKS: Add or run a deterministic verification check (unit test, round-trip decryption check, or size bound assertion) proving both new and legacy clients/data keep working.',
+          '4. PROVE IT WORKS (ZERO-TRUST VERIFICATION): Add or run an independent deterministic verification check proving both new and legacy clients/data keep working (round-trip differential/property tests, DB/4 KB cookie size-bound checks via schema assertions or Kani/Verus/CBMC, TLA+ state-machine invariants for critical dual-accept key rollovers, NIST ACVP KAT vectors, and `scripts/check-tls-pqc.sh --strict` for TLS).',
           '5. CLOSE THE LOOP: At the end of your reply, remind me to:',
           '   - Test in staging first (never straight to production),',
           '   - Return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix" to confirm ' + curr.id + ' is now 0 with zero new regressions,',
