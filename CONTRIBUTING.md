@@ -15,4 +15,4 @@ Contributions from engineers, security teams, and MIT labs are welcome!
 
 ---
 
-Written with ♡ by **Ric Fulop** at MIT Center for Bits and Atoms from Cambridge, MA 🇺🇸. Stay frosty.
+Written with ♡ by **Ric Fulop** at MIT Center for Bits and Atoms and General Flash from Cambridge, MA 🇺🇸. Stay frosty.
