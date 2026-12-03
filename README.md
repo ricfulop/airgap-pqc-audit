@@ -13,7 +13,7 @@
 
 ## Why This Exists
 
-In **December 2026**, the NSA, CISA, and ONCD issued an urgent advisory (*"Immediate Actions to Push Toward Post-Quantum"*), backed by a joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle, pushing organizations to accelerate migration off classical asymmetric cryptography—especially **256-bit elliptic curves (`P-256`, `X25519`, `Ed25519`, `secp256k1`)**—toward **hybrid ML-KEM** (FIPS 203) and **ML-DSA** (FIPS 204).
+In **December 2026**, the [NSA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039411/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/), [CISA](https://www.cisa.gov/quantum), and [ONCD](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039420/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and-c/) issued an urgent advisory (*"Immediate Actions to Push Toward Post-Quantum"*), backed by a joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle, pushing organizations to accelerate migration off classical asymmetric cryptography—especially **256-bit elliptic curves (`P-256`, `X25519`, `Ed25519`, `secp256k1`)**—toward **hybrid [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)** (FIPS 203) and **[ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)** (FIPS 204).
 
 Two mistakes hurt teams right now:
 1. **Doing nothing** while long-lived data is harvested today or exposed to weakened 256-bit curves.
@@ -142,6 +142,22 @@ Full details & byte-size tables in [`docs/safe-migration-playbook.md`](./docs/sa
 | **P1** | 256-bit ECC (`P-256`, `X25519`, `Ed25519`, `secp256k1`) in prod auth, signing, SSH, KMS, `age`/SOPS, or roots | Move to hybrid PQC where supported, or interim `P-384` / `RSA-3072+` |
 | **P2** | Larger ECC (`P-384+`) / RSA (`2048+`) signatures & ecosystem-blocked interop | Track library/protocol readiness; add crypto-agility & widen storage |
 | **P3** | Legacy symmetric/hash cleanup (`SHA-1`, `MD5`, `AES-128`, `3DES`, `RC4`, ECB) | Clean up opportunistically (ignore benign non-security checksums) |
+
+---
+
+## Advisories & Authoritative References
+
+### Government Advisories & Standards
+- **NSA Press Release (Dec 2026):** [NSA Advises Immediate Transition to Post-Quantum Cryptography to Protect National Security Systems](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039411/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/)
+- **Joint Interagency Statement (Dec 2026):** [Joint Statement from ONCD, NSA, and CISA on Recent Advances in Cryptographic and Cybersecurity Capabilities](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039420/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and-c/)
+- **NSA CNSA 2.0 & Guidance Hub:** [NSA Post-Quantum Cryptography Resource Hub](https://www.nsa.gov/Cybersecurity/Post-Quantum-Cryptography-Resource-Hub/)
+- **CISA:** [Post-Quantum Cryptography Initiative](https://www.cisa.gov/quantum)
+- **NIST Transition Roadmap:** [NIST IR 8547 — Transition to Post-Quantum Cryptography Standards](https://csrc.nist.gov/pubs/ir/8547/final)
+- **NIST PQC Standards:** [FIPS 203 (ML-KEM)](https://csrc.nist.gov/pubs/fips/203/final) · [FIPS 204 (ML-DSA)](https://csrc.nist.gov/pubs/fips/204/final) · [FIPS 205 (SLH-DSA)](https://csrc.nist.gov/pubs/fips/205/final) · [NIST PQC Project Hub](https://csrc.nist.gov/projects/post-quantum-cryptography)
+
+### Independent Cryptographic & AI Security Analysis
+- **Filippo Valsorda (Dec 2, 2026):** [What to Make of the NSA Advisory](https://words.filippo.io/nsa-advisory/) — technical breakdown of why 256-bit elliptic curves are singled out and how P-384 / RSA-3072 serve only as temporary stopgaps on the road to ML-KEM and ML-DSA.
+- **Cohere Security Research (Oct 2026):** [Concerning Behaviour in a Popular Open-Weight AI Model](https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model) — why open weights are not a security perimeter and why Chinese open-weight models should not be used for sensitive security audits.
 
 ---
 
