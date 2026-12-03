@@ -5,6 +5,7 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Mode: Read-Only & Offline](https://img.shields.io/badge/Mode-Read--Only%20%26%20Offline-brightgreen.svg)](#quickstart-3-step-safe-workflow)
 [![Standards: NIST FIPS 203 / 204](https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204-purple.svg)](#priority-tiers-used-across-this-kit)
+[![Total Visitors](https://hits.sh/github.com/ricfulop/airgap-pqc-audit.svg?label=Visitors&color=16a34a)](https://hits.sh/github.com/ricfulop/airgap-pqc-audit/)
 
 **Air-gapped, read-only Post-Quantum Cryptography (PQC) audit prompts, offline browser & CLI scanners, encrypted local vault + baseline diffing, CycloneDX CBOM attestations, live TLS PQC probe, and "don't brick your app" verifiable migration playbooks.**
 
