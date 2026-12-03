@@ -294,6 +294,40 @@
       border-radius: 6px;
     }
 
+    /* Share / Viral Bar */
+    .share-card {
+      margin-top: 26px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.1));
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .share-copy h3 { margin: 0 0 3px; font-size: 15px; color: var(--text); }
+    .share-copy p { margin: 0; font-size: 13px; color: var(--muted); }
+    .share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .share-btn:hover { border-color: var(--accent); text-decoration: none; background: var(--surface-2); }
+    .share-btn.primary { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
+    .share-btn.primary:hover { filter: brightness(1.08); background: #1d9bf0; }
+
     /* Controls & Table */
     .toolbar {
       display: flex;
@@ -675,6 +709,20 @@
         </p>
       </div>
     </section>
+
+    <div class="share-card">
+      <div class="share-copy">
+        <h3>Help other teams protect their software</h3>
+        <p>Share this 100% offline scanner with colleagues (never includes any of your scan data).</p>
+      </div>
+      <div class="share-actions">
+        <a id="shareX" class="share-btn primary" target="_blank" rel="noopener">Post on X</a>
+        <a id="shareLI" class="share-btn" target="_blank" rel="noopener">LinkedIn</a>
+        <a id="shareMail" class="share-btn">Email Colleague</a>
+        <button id="copySlackBtn" class="share-btn" type="button">Copy Slack / Teams Note</button>
+        <a class="share-btn" href="https://github.com/ricfulop/pqc-audit" target="_blank" rel="noopener">★ Star on GitHub</a>
+      </div>
+    </div>
 
     <footer>
       <div><strong>pqc-audit</strong> · Written by Ric Fulop, MIT Center for Bits and Atoms</div>
@@ -1306,6 +1354,28 @@
           hideProgress();
           setBusy(false);
         }
+      });
+
+      // --- Share / Viral Buttons (Zero Scan Data Included) ---
+      var APP_URL = 'https://ricfulop.github.io/pqc-audit/';
+      var X_TEXT = 'Just checked our codebase for Post-Quantum Cryptography (PQC) readiness after the Dec 2026 NSA/CISA advisory. Free, 100% offline in-browser scanner + safe migration guide (so you don\'t brick prod) by @ricfulop (MIT CBA):';
+      var SLACK_TEXT = 'Heads up team — given the Dec 2026 NSA/CISA post-quantum cryptography advisory (especially around 256-bit ECC), here is a free 100% offline in-browser scanner & "don\'t brick your app" migration kit we can use to check our repos safely: ' + APP_URL;
+      var MAIL_SUBJECT = 'Quick PQC readiness check for our software (100% offline tool)';
+      var MAIL_BODY = 'Hi,\n\nSharing a free, 100% offline Post-Quantum Cryptography (PQC) scanner and safe migration guide built after the Dec 2026 NSA/CISA advisory:\n\n' + APP_URL + '\n\nIt runs completely locally in your browser (zero code uploaded), flags 256-bit ECC / legacy TLS / long-lived secrets, and includes a 5-minute checklist + bricking warnings before changing anything in production.\n';
+
+      document.getElementById('shareX').href =
+        'https://x.com/intent/tweet?text=' + encodeURIComponent(X_TEXT) + '&url=' + encodeURIComponent(APP_URL);
+      document.getElementById('shareLI').href =
+        'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(APP_URL);
+      document.getElementById('shareMail').href =
+        'mailto:?subject=' + encodeURIComponent(MAIL_SUBJECT) + '&body=' + encodeURIComponent(MAIL_BODY);
+
+      document.getElementById('copySlackBtn').addEventListener('click', function () {
+        var btn = this;
+        navigator.clipboard.writeText(SLACK_TEXT).then(function () {
+          btn.textContent = 'Copied for Slack / Teams ✓';
+          setTimeout(function () { btn.textContent = 'Copy Slack / Teams Note'; }, 2200);
+        });
       });
 
       // --- Demo Button ---
