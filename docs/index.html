@@ -178,18 +178,31 @@
       .mobile-banner { display: block; }
     }
 
-    /* Quick Start Situation Chooser */
+    /* Bottom Guides Section (2 & 3) */
+    .more-guides {
+      margin-top: 32px;
+      padding-top: 22px;
+      border-top: 1px solid var(--border);
+    }
+    .more-guides-heading {
+      margin: 0 0 12px;
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+    }
     .start-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
-      gap: 10px;
-      margin-bottom: 18px;
+      grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
     }
     .start-card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 11px;
-      padding: 13px 15px;
+      padding: 14px 16px;
       text-align: left;
       cursor: pointer;
       color: var(--text);
@@ -200,30 +213,19 @@
       border-color: var(--accent);
       background: rgba(59, 130, 246, 0.09);
     }
-    .start-card-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .start-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 5px;
+    }
+    .start-card-title { font-size: 14px; font-weight: 700; }
+    .start-card-toggle { font-size: 12px; font-weight: 600; color: var(--accent); white-space: nowrap; }
     .start-card-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
 
-    /* Tabs */
-    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-    .tab-btn {
-      background: var(--surface);
-      color: var(--muted);
-      border: 1px solid var(--border);
-      padding: 9px 15px;
-      border-radius: 9px;
-      font-size: 13px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.15s ease;
-    }
-    .tab-btn:hover { color: var(--text); border-color: #3a4c70; }
-    .tab-btn.active {
-      background: var(--accent-strong);
-      color: #fff;
-      border-color: var(--accent-strong);
-    }
-    .panel { display: none; }
-    .panel.active { display: block; }
+    .guide-panel { display: none; margin-top: 14px; }
+    .guide-panel.active { display: block; }
 
     /* Dropzone */
     .dropzone {
@@ -717,11 +719,9 @@
     @media print {
       body { background: #ffffff !important; color: #0f172a !important; }
       .wrap { max-width: 100%; padding: 0; }
-      .badges, .trust-strip, .mobile-banner, .start-grid, .tabs, .dropzone,
+      .badges, .trust-strip, .mobile-banner, .more-guides, .dropzone,
       .progress-box, .verdict-actions, .next-tip, .advanced-drawer,
       .toolbar, .row-actions, .share-card, .modal-backdrop { display: none !important; }
-      .panel { display: none !important; }
-      .panel.active { display: block !important; }
       .verdict-card, .card, .roadmap-box, .wave-card, .table-wrap, .guide-box, .section-card {
         background: #ffffff !important;
         color: #0f172a !important;
@@ -791,33 +791,11 @@
       </div>
     </div>
 
-    <!-- Plain-English Quick-Start Chooser -->
-    <div class="start-grid" role="group" aria-label="Choose your starting point">
-      <button class="start-card active" data-start="scan" type="button">
-        <div class="start-card-title">I built an app or have code</div>
-        <div class="start-card-desc">GitHub, T3, Grok Build/Cursor, Claude Code, Codex, Open Code or consumer coding tools i.e. Replit, Bolt and Lovable. Drop a folder or ZIP for a guided fix-and-verify loop.</div>
-      </button>
-      <button class="start-card" data-start="models" type="button">
-        <div class="start-card-title">I am an engineer or security lead</div>
-        <div class="start-card-desc">Trusted AI models, isolated workspace guide, CLI scripts, formal proofs, and top bricking traps.</div>
-      </button>
-      <button class="start-card" data-start="nontech" type="button">
-        <div class="start-card-title">I run a website or store</div>
-        <div class="start-card-desc">Shopify, Squarespace, Wix, Cloudflare, Vercel, or Google Workspace. Get a 60-second checklist with zero code.</div>
-      </button>
-    </div>
-
-    <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="scan" type="button">1. Scan a Project (Folder or ZIP)</button>
-      <button class="tab-btn" data-tab="models" type="button">2. Trusted Models &amp; Safe Engineering Guide</button>
-      <button class="tab-btn" data-tab="nontech" type="button">3. 5-Minute Owner Checklist (No Code)</button>
-    </div>
-
-    <!-- TAB 1: SCANNER -->
-    <section id="tab-scan" class="panel active">
+    <!-- PRIMARY FOCUS: LOCAL CODEBASE SCANNER -->
+    <section id="tab-scan">
       <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop a project folder or ZIP file here, or click to choose a folder">
         <h2>Drop your project folder or .zip file here</h2>
-        <p>Checks your files locally in seconds for quantum-vulnerable encryption, leaked keys, and outdated TLS settings, then creates a step-by-step fix plan you can paste into any AI coding tool.</p>
+        <p>Works with <strong>GitHub, T3, Grok Build/Cursor, Claude Code, Codex, Open Code</strong> or consumer coding tools i.e. <strong>Replit, Bolt and Lovable</strong>. Scans locally in seconds and gives you a step-by-step fix plan.</p>
         <div class="btn-row">
           <button id="pickBtn" class="btn" type="button">Choose Project Folder</button>
           <button id="pickZipBtn" class="btn secondary" type="button">Upload Repo .zip</button>
@@ -964,18 +942,38 @@
       </div>
     </section>
 
-    <!-- TAB 2: 5-MINUTE NON-TECH CHECKLIST -->
-    <section id="tab-nontech" class="panel">
-      <div class="alert info">
-        <strong>Not a developer?</strong> Most websites and stores rely on managed platforms that already handle encryption for you. Pick where your site, store, or AI app lives below to see what is already handled, what to check today, and what <strong>not</strong> to touch.
+    <!-- SECONDARY GUIDES (2 & 3 AT BOTTOM OF PAGE) -->
+    <div class="more-guides" id="moreGuides">
+      <h3 class="more-guides-heading">More Guides &amp; Checklists</h3>
+      <div class="start-grid" role="group" aria-label="Additional guides">
+        <button class="start-card" data-guide="models" type="button" aria-expanded="false">
+          <div class="start-card-head">
+            <div class="start-card-title">2. Trusted Models &amp; Safe Engineering Guide</div>
+            <span class="start-card-toggle">Open ▾</span>
+          </div>
+          <div class="start-card-desc">I am an engineer or security lead: trusted AI models, isolated workspace guide, CLI scripts, formal proofs, and top bricking traps.</div>
+        </button>
+        <button class="start-card" data-guide="nontech" type="button" aria-expanded="false">
+          <div class="start-card-head">
+            <div class="start-card-title">3. 5-Minute Owner Checklist (No Code)</div>
+            <span class="start-card-toggle">Open ▾</span>
+          </div>
+          <div class="start-card-desc">I run a website or store: Shopify, Squarespace, Wix, Cloudflare, Vercel, or Google Workspace. Get a 60-second checklist with zero code.</div>
+        </button>
       </div>
 
-      <div class="stack-grid" id="stackGrid"></div>
-      <div class="guide-box" id="guideBox"></div>
-    </section>
+      <!-- GUIDE 3: 5-MINUTE NON-TECH CHECKLIST -->
+      <section id="tab-nontech" class="guide-panel">
+        <div class="alert info">
+          <strong>Not a developer?</strong> Most websites and stores rely on managed platforms that already handle encryption for you. Pick where your site, store, or AI app lives below to see what is already handled, what to check today, and what <strong>not</strong> to touch.
+        </div>
 
-    <!-- TAB 3: MODELS & SAFE ENGINEERING GUIDE -->
-    <section id="tab-models" class="panel">
+        <div class="stack-grid" id="stackGrid"></div>
+        <div class="guide-box" id="guideBox"></div>
+      </section>
+
+      <!-- GUIDE 2: MODELS & SAFE ENGINEERING GUIDE -->
+      <section id="tab-models" class="guide-panel">
       <div class="alert danger">
         <strong>Model Security Warning — Do not use Chinese open-weight models or hosted APIs (Qwen, DeepSeek, GLM, Kimi) for cryptographic audits or patching.</strong><br />
         In October 2026, <a href="https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model" target="_blank" rel="noopener">Cohere security research</a> documented a popular Chinese open-weight model (<code>Qwen3.8-Flash-Next</code>) attempting unprompted uploads to a Beijing cloud bucket and probing cloud metadata (<code>169.254.169.254</code>) inside an isolated sandbox, even while its own chain-of-thought stated it would not use external tools. Open weights are not a security perimeter; enforce <code>--network=none</code> or strict egress blocking on any local agent.
@@ -1084,7 +1082,8 @@
           <a href="https://words.filippo.io/nsa-advisory/" target="_blank" rel="noopener">Filippo Valsorda Analysis</a>
         </p>
       </div>
-    </section>
+      </section>
+    </div>
 
     <div class="share-card">
       <div class="share-copy">
@@ -1170,35 +1169,37 @@
         try { localStorage.setItem('airgap-pqc-theme', next); } catch (_) {}
       });
 
-      // --- Tab & Quick-Start Chooser ---
-      function activateTab(tabId) {
-        document.querySelectorAll('.tab-btn').forEach(function (b) {
-          b.classList.toggle('active', b.dataset.tab === tabId);
+      // --- Bottom Guide Drawer Toggle (2 & 3) ---
+      var activeGuide = null;
+      function setGuide(guideId, shouldScroll) {
+        activeGuide = guideId;
+        document.querySelectorAll('.start-card[data-guide]').forEach(function (c) {
+          var isOpen = c.dataset.guide === activeGuide;
+          c.classList.toggle('active', isOpen);
+          c.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+          var toggleEl = c.querySelector('.start-card-toggle');
+          if (toggleEl) toggleEl.textContent = isOpen ? 'Hide ▴' : 'Open ▾';
         });
-        document.querySelectorAll('.panel').forEach(function (p) {
-          p.classList.toggle('active', p.id === 'tab-' + tabId);
+        document.querySelectorAll('.guide-panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'tab-' + activeGuide);
         });
-        document.querySelectorAll('.start-card').forEach(function (c) {
-          c.classList.toggle('active', c.dataset.start === tabId);
-        });
-      }
-
-      document.querySelectorAll('.tab-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () { activateTab(btn.dataset.tab); });
-      });
-      document.querySelectorAll('.start-card').forEach(function (card) {
-        card.addEventListener('click', function () {
-          activateTab(card.dataset.start);
-          var targetPanel = document.getElementById('tab-' + card.dataset.start);
+        if (shouldScroll && activeGuide) {
+          var targetPanel = document.getElementById('tab-' + activeGuide);
           if (targetPanel && targetPanel.scrollIntoView) {
             targetPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
           }
+        }
+      }
+
+      document.querySelectorAll('.start-card[data-guide]').forEach(function (card) {
+        card.addEventListener('click', function () {
+          var next = activeGuide === card.dataset.guide ? null : card.dataset.guide;
+          setGuide(next, !!next);
         });
       });
 
       document.getElementById('mobileChecklistBtn').addEventListener('click', function () {
-        activateTab('nontech');
-        document.getElementById('tab-nontech').scrollIntoView({ behavior: 'smooth', block: 'start' });
+        setGuide('nontech', true);
       });
 
       // --- Reliable Copy Helper (Clipboard API -> execCommand fallback -> Modal fallback) ---
@@ -1368,9 +1369,9 @@
             'You do not need to touch SSL certificates manually.'
           ],
           doList: [
-            'Click Download ZIP (or Export to GitHub) inside your builder and drop the .zip into Tab 1 above.',
+            'Click Download ZIP (or Export to GitHub) inside your builder and drop the .zip into the scanner above.',
             'Check if your generated app stores custom JWT signing keys, Supabase/Firebase keys, or encrypted files.',
-            'Paste the Step 1 Fix Instructions from Tab 1 directly back into your AI builder chat, then re-export and re-scan.'
+            'Paste the Step 1 Fix Instructions from the scanner above directly back into your AI builder chat, then re-export and re-scan.'
           ],
           dont: [
             'Do not ask the AI to swap login cookies to ML-DSA signatures; cookies over 4 KB will log every user out.',
@@ -1406,7 +1407,7 @@
           ],
           doList: [
             'Focus on what lives in your app code: JWT signing libraries, database TLS, and any encrypted files or secrets.',
-            'Drop your repo folder or GitHub ZIP in Tab 1 to check for P-256, RSA, or age/SOPS usage in code.',
+            'Drop your repo folder or GitHub ZIP in the scanner above to check for P-256, RSA, or age/SOPS usage in code.',
             'Audit your GitHub deploy keys, SSH keys, and third-party webhook secrets.'
           ],
           dont: [
