@@ -555,9 +555,11 @@
         <p>Detects 256-bit ECC (<code>P-256</code>, <code>X25519</code>, <code>Ed25519</code>), RSA/DH, TLS configs, KMS, JWTs, SOPS/<code>age</code>, SSH/cert files, and legacy SHA-1/MD5/AES-128.</p>
         <div class="btn-row">
           <button id="pickBtn" class="btn" type="button">Choose Project Folder</button>
+          <button id="openVaultBtn" class="btn secondary" type="button">Open Encrypted .pqcvault</button>
           <button id="demoBtn" class="btn secondary" type="button">Load Sample Scan</button>
         </div>
         <input id="dirInput" type="file" webkitdirectory multiple class="hidden" />
+        <input id="openVaultInput" type="file" accept=".pqcvault,.json" class="hidden" />
         <div class="tiny-note">Automatically skips <code>.git/</code>, <code>node_modules/</code>, <code>vendor/</code>, <code>dist/</code>, <code>build/</code>, and files &gt; 1.5 MB. Test fixtures are separated automatically.</div>
       </div>
 
@@ -1428,6 +1430,59 @@
         downloadText('airgap-pqc-' + (state.repoName || 'repo') + '.pqcvault', JSON.stringify(envelope, null, 2), 'application/json');
       });
 
+      var openVaultInput = document.getElementById('openVaultInput');
+      document.getElementById('openVaultBtn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (state.scanning) return;
+        openVaultInput.value = '';
+        openVaultInput.click();
+      });
+
+      async function readVaultOrAttestationFile(file) {
+        var raw = JSON.parse(await file.text());
+        if (raw.format === 'airgap-pqc-vault') {
+          if (!window.crypto || !crypto.subtle) {
+            throw new Error('WebCrypto is unavailable in this browser context (requires HTTPS or localhost).');
+          }
+          var pass = window.prompt('Enter passphrase to decrypt ' + file.name + ' locally:');
+          if (!pass) return null;
+          var key = await deriveVaultKey(pass, b64Decode(raw.salt));
+          var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Decode(raw.iv) }, key, b64Decode(raw.ciphertext));
+          return JSON.parse(new TextDecoder().decode(pt));
+        }
+        if (raw.findings) return raw;
+        throw new Error('Unrecognized vault or attestation file.');
+      }
+
+      openVaultInput.addEventListener('change', async function () {
+        if (!openVaultInput.files || !openVaultInput.files[0]) return;
+        try {
+          var data = await readVaultOrAttestationFile(openVaultInput.files[0]);
+          if (!data) return;
+          resetState();
+          state.repoName = (data.metadata && data.metadata.component && data.metadata.component.name) || openVaultInput.files[0].name;
+          state.scannedFiles = (data.attestation && data.attestation.filesScanned) || 0;
+          state.findings = (data.findings || []).map(function (f) {
+            return {
+              tier: f.tier || 'P2',
+              location: f.location || 'unknown',
+              signal: f.signal || 'Finding',
+              snippet: f.redactedSnippet || f.snippet || '',
+              advice: f.advice || 'Loaded from encrypted .pqcvault snapshot.'
+            };
+          });
+          state.privateKeys = state.findings.filter(function (f) { return f.tier === 'KEY'; });
+          document.getElementById('diffBanner').classList.add('hidden');
+          var status = document.getElementById('statusBar');
+          status.classList.remove('hidden');
+          status.textContent = 'Decrypted ' + openVaultInput.files[0].name + ' locally (saved ' +
+            ((data.metadata && data.metadata.timestamp) || 'unknown date') + ', 0 network requests).';
+          renderResults();
+        } catch (err) {
+          alert('Could not open vault file: ' + (err && err.message ? err.message : 'wrong passphrase or corrupted file.'));
+        }
+      });
+
       var vaultInput = document.getElementById('vaultInput');
       document.getElementById('vaultDiffBtn').addEventListener('click', function () {
         vaultInput.value = '';
@@ -1437,20 +1492,8 @@
       vaultInput.addEventListener('change', async function () {
         if (!vaultInput.files || !vaultInput.files[0]) return;
         try {
-          var raw = JSON.parse(await vaultInput.files[0].text());
-          var prev;
-          if (raw.format === 'airgap-pqc-vault') {
-            var pass = window.prompt('Enter passphrase to decrypt previous .pqcvault locally:');
-            if (!pass) return;
-            var key = await deriveVaultKey(pass, b64Decode(raw.salt));
-            var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Decode(raw.iv) }, key, b64Decode(raw.ciphertext));
-            prev = JSON.parse(new TextDecoder().decode(pt));
-          } else if (raw.findings) {
-            prev = raw;
-          } else {
-            alert('Unrecognized vault or attestation file.');
-            return;
-          }
+          var prev = await readVaultOrAttestationFile(vaultInput.files[0]);
+          if (!prev) return;
 
           var keyOf = function (f) { return f.tier + '|' + f.location + '|' + f.signal; };
           var prevSet = new Set((prev.findings || []).map(keyOf));
