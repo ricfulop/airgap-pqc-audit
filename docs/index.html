@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none';" />
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none';" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>airgap-pqc-audit — Offline Post-Quantum Cryptography Scanner</title>
   <style>
     :root {
@@ -28,6 +29,47 @@
       --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
       --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
     }
+    [data-theme="light"] {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #dbe3ee;
+      --text: #0f172a;
+      --muted: #475569;
+      --accent: #2563eb;
+      --accent-strong: #1d4ed8;
+      --red: #dc2626;
+      --red-bg: rgba(220, 38, 38, 0.08);
+      --orange: #c2410c;
+      --orange-bg: rgba(234, 88, 12, 0.09);
+      --yellow: #a16207;
+      --yellow-bg: rgba(202, 138, 4, 0.1);
+      --green: #15803d;
+      --green-bg: rgba(22, 163, 74, 0.1);
+      --purple: #7e22ce;
+      --purple-bg: rgba(147, 51, 234, 0.09);
+    }
+    [data-theme="light"] .alert.danger { color: #991b1b; }
+    [data-theme="light"] .alert.warn { color: #9a3412; }
+    [data-theme="light"] .alert.info { color: #1e3a8a; }
+    [data-theme="light"] .trust-strip code,
+    [data-theme="light"] td code { background: rgba(15, 23, 42, 0.06); }
+    [data-theme="light"] .dropzone { border-color: #cbd5e1; }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+    .theme-btn svg { width: 15px; height: 15px; }
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -460,13 +502,27 @@
     <header>
       <div class="top-row">
         <div class="brand">
-          <div class="logo">PQC</div>
+          <div class="logo" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2.5L19.5 5.8V11.5C19.5 16.2 16.3 20.1 12 21.8C7.7 20.1 4.5 16.2 4.5 11.5V5.8L12 2.5Z"/>
+              <path d="M8.5 12H10.3M13.7 12H15.5M12 8.5V10.3M12 13.7V15.5"/>
+              <circle cx="12" cy="12" r="1.4" fill="currentColor" stroke="none"/>
+            </svg>
+          </div>
           <h1>airgap-pqc-audit</h1>
         </div>
         <div class="badges">
           <span class="badge safe">● 100% Local · Zero Network</span>
           <span class="badge nist">NIST FIPS 203 / 204</span>
           <a class="badge" href="https://github.com/ricfulop/airgap-pqc-audit" target="_blank" rel="noopener">GitHub Repo ↗</a>
+          <button id="themeToggle" class="theme-btn" type="button" title="Toggle light/dark mode" aria-label="Toggle light/dark mode">
+            <svg id="iconSun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"/>
+            </svg>
+            <svg id="iconMoon" class="hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>
+            </svg>
+          </button>
         </div>
       </div>
       <p class="subtitle">
@@ -740,6 +796,30 @@
   <script>
     (function () {
       'use strict';
+
+      // --- Theme (respects system light/dark + manual toggle) ---
+      var rootEl = document.documentElement;
+      var iconSun = document.getElementById('iconSun');
+      var iconMoon = document.getElementById('iconMoon');
+      function applyTheme(mode) {
+        rootEl.setAttribute('data-theme', mode);
+        if (mode === 'light') {
+          iconSun.classList.add('hidden');
+          iconMoon.classList.remove('hidden');
+        } else {
+          iconSun.classList.remove('hidden');
+          iconMoon.classList.add('hidden');
+        }
+      }
+      var savedTheme = null;
+      try { savedTheme = localStorage.getItem('airgap-pqc-theme'); } catch (_) {}
+      var initialTheme = savedTheme || (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches ? 'light' : 'dark');
+      applyTheme(initialTheme);
+      document.getElementById('themeToggle').addEventListener('click', function () {
+        var next = rootEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        applyTheme(next);
+        try { localStorage.setItem('airgap-pqc-theme', next); } catch (_) {}
+      });
 
       // --- Tabs ---
       document.querySelectorAll('.tab-btn').forEach(function (btn) {
