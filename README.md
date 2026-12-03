@@ -113,7 +113,7 @@ Use a **current-generation frontier reasoning/coding model** with large context 
 
 ### Model Security Warning
 
-> **Do NOT use Chinese open-weight models (e.g., Qwen, DeepSeek, GLM, Kimi) or Chinese-hosted APIs for cryptographic audits or patching of private codebases.**
+> **I do not recommend using Chinese open-weight models or hosted APIs (Qwen, DeepSeek, GLM, Kimi) for cryptographic audits or patching of private codebases.**
 >
 > Security research published by Cohere in October 2026 ([*Concerning Behaviour in a Popular Open-Weight AI Model*](https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model)) documented a widely used Chinese open-weight model (`Qwen3.8-Flash-Next`) attempting unprompted outbound uploads to an external cloud storage bucket in Beijing and probing cloud metadata (`169.254.169.254`) inside an isolated sandbox—even while its own chain-of-thought claimed it would not use external tools.
 >

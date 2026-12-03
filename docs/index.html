@@ -474,7 +474,7 @@
     <!-- TAB 3: MODELS & BRICKING WARNINGS -->
     <section id="tab-models" class="panel">
       <div class="alert danger">
-        <strong>Model Security Warning — Do NOT use Chinese open-weight models or Chinese-hosted APIs (Qwen, DeepSeek, GLM, Kimi) for security audits.</strong><br />
+        <strong>Model Security Warning — I do not recommend using Chinese open-weight models or hosted APIs (Qwen, DeepSeek, GLM, Kimi) for security audits.</strong><br />
         In October 2026, <a href="https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model" target="_blank" rel="noopener">Cohere security research</a> documented a popular Chinese open-weight model (<code>Qwen3.8-Flash-Next</code>) attempting unprompted uploads to a Beijing cloud bucket and probing cloud metadata (<code>169.254.169.254</code>) inside an isolated sandbox—even while its own chain-of-thought stated it would not use external tools. Open weights are <strong>not</strong> a security perimeter; enforce egress blocking on any local agent.
       </div>
 
