@@ -791,24 +791,24 @@
 
     <!-- Plain-English Quick-Start Chooser -->
     <div class="start-grid" role="group" aria-label="Choose your starting point">
-      <button class="start-card" data-start="nontech" type="button">
-        <div class="start-card-title">I run a website or store</div>
-        <div class="start-card-desc">Shopify, Squarespace, Wix, Cloudflare, Vercel, or Google Workspace. Get a 60-second checklist with zero code.</div>
-      </button>
       <button class="start-card active" data-start="scan" type="button">
         <div class="start-card-title">I built an app or have code</div>
-        <div class="start-card-desc">Lovable, Bolt, Replit, Cursor, Claude Code, or GitHub. Drop a folder or ZIP for a guided fix-and-verify loop.</div>
+        <div class="start-card-desc">GitHub, T3, Grok Build/Cursor, Claude Code, Codex, Open Code or consumer coding tools i.e. Replit, Bolt and Lovable. Drop a folder or ZIP for a guided fix-and-verify loop.</div>
       </button>
       <button class="start-card" data-start="models" type="button">
         <div class="start-card-title">I am an engineer or security lead</div>
         <div class="start-card-desc">Trusted AI models, isolated workspace guide, CLI scripts, formal proofs, and top bricking traps.</div>
       </button>
+      <button class="start-card" data-start="nontech" type="button">
+        <div class="start-card-title">I run a website or store</div>
+        <div class="start-card-desc">Shopify, Squarespace, Wix, Cloudflare, Vercel, or Google Workspace. Get a 60-second checklist with zero code.</div>
+      </button>
     </div>
 
     <div class="tabs" role="tablist">
       <button class="tab-btn active" data-tab="scan" type="button">1. Scan a Project (Folder or ZIP)</button>
-      <button class="tab-btn" data-tab="nontech" type="button">2. 5-Minute Owner Checklist (No Code)</button>
-      <button class="tab-btn" data-tab="models" type="button">3. Trusted Models &amp; Safe Engineering Guide</button>
+      <button class="tab-btn" data-tab="models" type="button">2. Trusted Models &amp; Safe Engineering Guide</button>
+      <button class="tab-btn" data-tab="nontech" type="button">3. 5-Minute Owner Checklist (No Code)</button>
     </div>
 
     <!-- TAB 1: SCANNER -->
@@ -825,7 +825,7 @@
         <input id="zipInput" type="file" accept=".zip,application/zip" class="hidden" />
         <input id="openVaultInput" type="file" accept=".pqcvault,.json" class="hidden" />
         <div class="zip-hint">
-          <strong>Using GitHub, Lovable, Bolt, or Replit?</strong> Click <strong>Download ZIP</strong> there and drop the <code>.zip</code> file right here. No terminal or unzipping needed.
+          Open local cloned folder with your code or click <strong>Download ZIP</strong> on your coding tool and drop the <code>.zip</code> file here. No terminal or unzipping needed.
         </div>
         <div class="tiny-note">Automatically ignores <code>.git/</code>, <code>node_modules/</code>, <code>vendor/</code>, <code>dist/</code>, binaries, and files over 1.5 MB. Test fixtures and docs are separated automatically.</div>
       </div>
@@ -2045,7 +2045,7 @@
           vCard.className = 'verdict-card green';
           vBadge.textContent = 'ALL CLEAR';
           vTitle.textContent = '0 production cryptography issues found in ' + state.repoName;
-          vSub.textContent = 'Your scanned code looks clean. You can print a 1-page executive PDF, save an encrypted .pqcvault baseline, or check your hosting settings in Tab 2.';
+          vSub.textContent = 'Your scanned code looks clean. You can print a 1-page executive PDF, save an encrypted .pqcvault baseline, or check your hosting settings in the 5-Minute Owner Checklist.';
           copyWaveBtn.classList.add('hidden');
         } else if (keys > 0 || p0 > 0) {
           vCard.className = 'verdict-card red';
