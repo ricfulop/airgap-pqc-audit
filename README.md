@@ -85,6 +85,37 @@ Before editing code for any P0/P1 finding:
 
 ---
 
+## Zero-Trust Verifiable Migration & Wave-by-Wave Planning (Prevent Bricking)
+
+Never trust a prompt, an AI coding agent, or a manual diff on its own to tell you a cryptographic migration is safe. Treat every PQC change with **zero-trust verifiable code execution** and execute in **strict waves** so you never brick production, lock out sessions, or orphan encrypted data.
+
+### 1. Plan & Execute by Waves (One Surface per PR)
+
+Fix one layer at a time, re-scan after every wave, and only advance once the previous wave is verified clear in staging and production:
+
+| Wave | Scope | Rollout & Anti-Bricking Rule | Exit Gate Before Next Wave |
+| --- | --- | --- | --- |
+| **Wave 0** | **Committed private keys** | Rotate & revoke immediately; purge from history and move to KMS/vault. | Zero non-test private keys in pre-scan. |
+| **Wave 1 (`P0`)** | **Long-lived secrets & internet-facing TLS** | Enable TLS 1.3 + hybrid `X25519MLKEM768` at CDN/LB/ingress with classical fallback; widen DB/envelope schemas before re-encrypting stored data. | `scripts/check-tls-pqc.sh` proves **both** hybrid PQC and classical fallback; re-scan diff shows `P0 = 0`. |
+| **Wave 2 (`P1`)** | **256-bit ECC in prod auth, signing, SSH, KMS, SOPS/`age`** | Run `prompts/pqc-migration-preflight.md` per finding. **Widen schemas/headers -> deploy dual-accept -> canary -> cutover -> keep old keys decrypt-only** until re-encryption completes. | Zero auth/session regressions in staging/canary; re-scan diff shows `P1 = 0`. |
+| **Wave 3 (`P2`)** | **Larger ECC (`P-384+`) / RSA (`2048+`) & interop-blocked deps** | Add crypto-agility wrappers, bump dependencies, and widen storage ahead of ecosystem ML-DSA/ML-KEM support. | Dependency & schema checks pass; re-scan diff shows `P2` cleared or tracked. |
+| **Wave 4 (`P3`)** | **Legacy symmetric/hash cleanup (`SHA-1`, `MD5`, `AES-128`)** | Upgrade security-sensitive hashes to `SHA-256+` and symmetric ciphers to `AES-256-GCM`; ignore benign non-security checksums. | Re-scan & diff against `.pqcvault` confirms all layers clear with zero regressions. |
+
+> **Close the loop after every wave:** Return to the [offline web scanner](https://ricfulop.github.io/airgap-pqc-audit/) (or re-run `scripts/pqc-prescan.sh`), click **Diff vs. Previous `.pqcvault`** to confirm the wave's findings are resolved with zero new regressions, save a fresh encrypted `.pqcvault` baseline, and move to the next wave.
+
+### 2. Zero-Trust Verifiable Code Execution (Prove Safety Before Merge)
+
+Run agents in an egress-restricted sandbox (`--network=none` for local/open-weight models; ZDR Enterprise endpoints for hosted models), let the agent draft both the migration PR and its verification harness, and require **independent deterministic verifiers** to pass before merge:
+
+- **State-machine invariants (`TLA+`):** Prove dual-accept key rollover can never orphan legacy ciphertexts or lock out active sessions mid-rollout.
+- **Functional / round-trip equivalence (differential fuzzing & property tests):** Prove historical ciphertexts decrypt identically and new payloads never silently truncate (`cargo-fuzz`, Go `testing.F`, `proptest`, `Hypothesis`).
+- **Bounded size & memory-safety proofs (`Kani` / `Verus` for Rust, `CBMC` for C/C++):** Prove `encoded_len(ML-KEM / ML-DSA)` fits DB columns and buffers and never overflows 4 KB browser cookies or proxy headers.
+- **NIST ACVP Known-Answer Test vectors + live fallback verification:** Validate ML-KEM (FIPS 203) / ML-DSA (FIPS 204) implementations against official NIST ACVP KAT vectors and verify live hybrid + classical fallback with [`scripts/check-tls-pqc.sh`](./scripts/check-tls-pqc.sh).
+
+Full guide and tool matrix: [`docs/verifiable-migration.md`](./docs/verifiable-migration.md).
+
+---
+
 ## Recommended Models & Tools
 
 ### 1. Deterministic Tools (Run First — Zero Hallucinations)
