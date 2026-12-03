@@ -1,11 +1,15 @@
 # pqc-audit
 
 [![CI](https://github.com/ricfulop/pqc-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ricfulop/pqc-audit/actions/workflows/ci.yml)
+[![Live Offline Scanner](https://img.shields.io/badge/Live%20Web%20Scanner-100%25%20Offline-2563eb.svg)](https://ricfulop.github.io/pqc-audit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Mode: Read-Only & Offline](https://img.shields.io/badge/Mode-Read--Only%20%26%20Offline-brightgreen.svg)](#quickstart-3-step-safe-workflow)
 [![Standards: NIST FIPS 203 / 204](https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204-purple.svg)](#priority-tiers-used-across-this-kit)
 
-**Read-only Post-Quantum Cryptography (PQC) audit prompts, offline pre-scanner, live TLS PQC probe, and "don't brick your app" migration playbooks.**
+**Read-only Post-Quantum Cryptography (PQC) audit prompts, offline browser & CLI scanners, live TLS PQC probe, and "don't brick your app" migration playbooks.**
+
+> **Non-technical or want a 10-second scan with zero install?**
+> Open the **[100% Offline In-Browser Scanner & 5-Minute Owner Checklist](https://ricfulop.github.io/pqc-audit/)** — enforces CSP `connect-src 'none'` (zero bytes ever leave your computer), includes a traffic-light scorecard, and a no-code checklist for Cloudflare, Vercel, Shopify, AWS, Google Workspace, and MIT labs.
 
 *Written by **Ric Fulop**, MIT Center for Bits and Atoms*
 
@@ -35,6 +39,7 @@ flowchart LR
 
 | File | Purpose |
 | --- | --- |
+| [`docs/index.html`](https://ricfulop.github.io/pqc-audit/) | **100% offline in-browser scanner & 5-minute non-technical owner checklist** (`connect-src 'none'` CSP, drag-and-drop folder scan, traffic-light scorecard, redacted ZDR prompt copy). |
 | [`scripts/pqc-prescan.sh`](./scripts/pqc-prescan.sh) | Zero-dependency, **read-only, offline** deterministic pre-scanner (lockfiles, Dockerfiles, cert/SSH metadata via `openssl`/`ssh-keygen`, SOPS/`age` secrets, 256-bit ECC, TLS, JWT, KMS, SHA-1/MD5/AES-128). Never prints private keys. |
 | [`scripts/check-tls-pqc.sh`](./scripts/check-tls-pqc.sh) | Live TLS probe that checks **both** hybrid `X25519MLKEM768` support **and** classical fallback (so you confirm older clients aren't bricked), plus leaf cert curve/expiry. |
 | [`prompts/pqc-audit.md`](./prompts/pqc-audit.md) | Copy-paste **read-only AI audit prompt** with exact `file:line` citations, no-outbound-network rule, ARN/IP/key redaction, and `P0`–`P3` tiers. |
