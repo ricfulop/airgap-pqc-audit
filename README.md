@@ -28,9 +28,9 @@ Two mistakes hurt teams right now:
 ```mermaid
 flowchart LR
     A["1. Offline Pre-Scan<br/>scripts/pqc-prescan.sh"] --> B["2. Read-Only AI Audit<br/>prompts/pqc-audit.md<br/>(Trusted ZDR Model)"]
-    B --> C["3. Pre-Flight Bricking Check<br/>prompts/pqc-migration-preflight.md"]
-    C --> D["4. Staged Rollout<br/>Dual-Accept -> Canary -> Cutover"]
-    D --> E["5. Live TLS Verify<br/>scripts/check-tls-pqc.sh"]
+    B --> C["3. Isolated Clone + Pre-Flight<br/>docs/isolated-upgrade-workflow.md"]
+    C --> D["4. Verifiable Wave Rollout<br/>Dual-Accept -> Canary -> Cutover"]
+    D --> E["5. Live Verify & Re-Scan<br/>check-tls-pqc.sh + .pqcvault diff"]
 ```
 
 ---
@@ -45,6 +45,7 @@ flowchart LR
 | [`prompts/pqc-audit.md`](./prompts/pqc-audit.md) | Copy-paste **read-only AI audit prompt** with exact `file:line` citations, no-outbound-network rule, ARN/IP/key redaction, and `P0`–`P3` tiers. |
 | [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) | **"Don't Brick Your App" Pre-Flight prompt**—run on a single finding *before* editing code to check callers, byte-size blowups, DB columns, 4 KB cookie limits, dual-accept rollout order, and rollback plan. |
 | [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md) | Key/signature byte-size comparison table, 8-surface Bricking Danger Matrix, and 5-point pre-merge checklist. |
+| [`docs/isolated-upgrade-workflow.md`](./docs/isolated-upgrade-workflow.md) | **Isolated PQC Upgrade Workflow guide** — clean clone / git worktree isolation, credential stripping, `--network=none` agent sandboxes, lockfile supply-chain checks, staging validation, and rollback discipline. |
 | [`docs/verifiable-migration.md`](./docs/verifiable-migration.md) | **Verifiable PQC Migration & Encrypted Vault guide** — pairing coding agents with formal verification / differential equivalence harnesses, `.pqcvault` & `cbash` vault storage, and CycloneDX CBOM attestations. |
 | [`docs/stack-readiness.md`](./docs/stack-readiness.md) | Runtime & proxy PQC readiness cheat sheet (Go, OpenSSL, BoringSSL, Rust, Node, Python, Java, Cloudflare, AWS, GCP, Nginx, Caddy, Envoy) + config footguns that silently disable PQC. |
 | [`docs/mit-guidelines.md`](./docs/mit-guidelines.md) | Tailored guidance for MIT labs, research groups, IRB/long-lived datasets, Touchstone/IS&T boundaries, and spinouts. |
@@ -73,12 +74,13 @@ Open your target repository in a **trusted, Zero-Data-Retention (ZDR) / Enterpri
 - Strictly **read-only**: forbids outbound network calls, writing files inside the repo, and printing private keys/ARNs/account IDs.
 - Save the Markdown report in a **restricted security workspace**—never commit it to Git.
 
-### Step 3 — Pre-Flight, Stage & Verify (Don't Brick Your App)
+### Step 3 — Isolate, Pre-Flight, Stage & Verify (Don't Brick Your App)
 
 Before editing code for any P0/P1 finding:
-1. Paste that finding into [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) to verify callers, DB column widths, cookie/header size limits, and dual-accept requirements.
-2. Follow [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md): **widen schemas -> deploy dual-accept / hybrid -> test in staging -> canary -> cutover -> deprecate legacy**.
-3. For external TLS endpoints, verify both hybrid PQC **and** classical fallback:
+1. Work in a **clean, credential-free clone or git worktree** on a dedicated branch per wave (no `.env.production`, `~/.aws`, `~/.ssh`, or prod keys mounted; see [`docs/isolated-upgrade-workflow.md`](./docs/isolated-upgrade-workflow.md)).
+2. Paste the finding into [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) to verify callers, DB column widths, cookie/header size limits, and dual-accept requirements.
+3. Follow [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md): **widen schemas -> deploy dual-accept / hybrid -> test in staging -> canary -> cutover -> deprecate legacy**.
+4. For external TLS endpoints, verify both hybrid PQC **and** classical fallback:
    ```bash
    ./scripts/check-tls-pqc.sh staging.yourdomain.com
    ```
@@ -87,9 +89,18 @@ Before editing code for any P0/P1 finding:
 
 ## Zero-Trust Verifiable Migration & Wave-by-Wave Planning (Prevent Bricking)
 
-Never trust a prompt, an AI coding agent, or a manual diff on its own to tell you a cryptographic migration is safe. Treat every PQC change with **zero-trust verifiable code execution** and execute in **strict waves** so you never brick production, lock out sessions, or orphan encrypted data.
+Never trust a prompt, an AI coding agent, or a manual diff on its own to tell you a cryptographic migration is safe. Treat every PQC change with **workspace isolation**, **zero-trust verifiable code execution**, and **strict waves** so you never brick production, lock out sessions, or orphan encrypted data.
 
-### 1. Plan & Execute by Waves (One Surface per PR)
+### 1. Isolate Your Workspace & Credentials First
+
+Cloning a repo isolates files on disk; isolating credentials, network egress, and deployment permissions protects your live service. Follow [`docs/isolated-upgrade-workflow.md`](./docs/isolated-upgrade-workflow.md) before editing code:
+
+- **Fresh clone or git worktree per wave:** Use one branch per wave/surface (for example, `pqc/wave1-tls`, `pqc/wave2-jwt`). Never run migration edits in your primary checkout or push directly to `main`.
+- **Zero production credentials in the sandbox:** Keep `.env.production`, `~/.aws`, `~/.ssh`, kubeconfigs, and real private keys out of the clone and agent container. Use ephemeral test keys locally.
+- **No outbound network for local agents:** Run local or open-weight agents with `--network=none` (and restrict hosted ZDR agents to their API endpoint only). Never give an agent direct `terraform apply`, KMS, DNS, or production deploy access.
+- **Isolated staging + supply-chain review:** Test in staging with synthetic data and separate KMS keys, pin exact lockfile hashes on crypto library bumps, and verify a `<5 minute` rollback before production cutover.
+
+### 2. Plan & Execute by Waves (One Surface per PR)
 
 Fix one layer at a time, re-scan after every wave, and only advance once the previous wave is verified clear in staging and production:
 
@@ -103,7 +114,7 @@ Fix one layer at a time, re-scan after every wave, and only advance once the pre
 
 > **Close the loop after every wave:** Return to the [offline web scanner](https://ricfulop.github.io/airgap-pqc-audit/) (or re-run `scripts/pqc-prescan.sh`), click **Diff vs. Previous `.pqcvault`** to confirm the wave's findings are resolved with zero new regressions, save a fresh encrypted `.pqcvault` baseline, and move to the next wave.
 
-### 2. Zero-Trust Verifiable Code Execution (Prove Safety Before Merge)
+### 3. Zero-Trust Verifiable Code Execution (Prove Safety Before Merge)
 
 Run agents in an egress-restricted sandbox (`--network=none` for local/open-weight models; ZDR Enterprise endpoints for hosted models), let the agent draft both the migration PR and its verification harness, and require **independent deterministic verifiers** to pass before merge:
 
