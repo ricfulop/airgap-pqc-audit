@@ -1,0 +1,12 @@
+# Never commit audit reports or cryptographic material
+*pqc-audit-report*
+*pqc-prescan-output*
+*crypto-inventory*
+audit-output/
+reports/
+*.pem
+*.key
+*.p12
+*.pfx
+*.jks
+.DS_Store
