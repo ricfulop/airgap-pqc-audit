@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; connect-src 'none'; form-action 'none'; base-uri 'none';" />
-  <title>pqc-audit — Offline Post-Quantum Cryptography Scanner</title>
+  <title>airgap-pqc-audit — Offline Post-Quantum Cryptography Scanner</title>
   <style>
     :root {
       --bg: #0b0f17;
@@ -461,12 +461,12 @@
       <div class="top-row">
         <div class="brand">
           <div class="logo">PQC</div>
-          <h1>pqc-audit</h1>
+          <h1>airgap-pqc-audit</h1>
         </div>
         <div class="badges">
           <span class="badge safe">● 100% Local · Zero Network</span>
           <span class="badge nist">NIST FIPS 203 / 204</span>
-          <a class="badge" href="https://github.com/ricfulop/pqc-audit" target="_blank" rel="noopener">GitHub Repo ↗</a>
+          <a class="badge" href="https://github.com/ricfulop/airgap-pqc-audit" target="_blank" rel="noopener">GitHub Repo ↗</a>
         </div>
       </div>
       <p class="subtitle">
@@ -559,6 +559,8 @@
           <strong>Don't brick your app:</strong> Do not do a blind find-and-replace. Always widen DB columns, enable dual-accept / hybrid fallback, and test in staging first. Store any downloaded report <strong>outside</strong> your Git repository.
         </div>
 
+        <div id="diffBanner" class="alert info hidden"></div>
+
         <div class="toolbar">
           <div class="filters">
             <button class="chip active" data-filter="ALL">All (<span id="fAll">0</span>)</button>
@@ -570,8 +572,12 @@
           </div>
           <div class="btn-row">
             <button id="copyPromptBtn" class="btn" type="button">Copy Redacted ZDR AI Prompt</button>
-            <button id="downloadBtn" class="btn secondary" type="button">Download Private Report (.md)</button>
+            <button id="vaultSaveBtn" class="btn secondary" type="button">Save Encrypted .pqcvault</button>
+            <button id="vaultDiffBtn" class="btn secondary" type="button">Diff vs. Previous .pqcvault</button>
+            <button id="cbomBtn" class="btn secondary" type="button">Export CBOM / Attestation (.json)</button>
+            <button id="downloadBtn" class="btn secondary" type="button">Download Report (.md)</button>
           </div>
+          <input id="vaultInput" type="file" accept=".pqcvault,.json" class="hidden" />
         </div>
 
         <div class="table-wrap">
@@ -704,8 +710,9 @@
           <a href="https://www.cisa.gov/quantum" target="_blank" rel="noopener">CISA PQC Initiative</a> ·
           <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener">NIST IR 8547</a> ·
           <a href="https://words.filippo.io/nsa-advisory/" target="_blank" rel="noopener">Filippo Valsorda Analysis</a> ·
-          <a href="https://github.com/ricfulop/pqc-audit/blob/main/docs/safe-migration-playbook.md" target="_blank" rel="noopener">Full Safe Migration Playbook</a> ·
-          <a href="https://github.com/ricfulop/pqc-audit/blob/main/docs/mit-guidelines.md" target="_blank" rel="noopener">MIT Lab Guidelines</a>
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/safe-migration-playbook.md" target="_blank" rel="noopener">Full Safe Migration Playbook</a> ·
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/verifiable-migration.md" target="_blank" rel="noopener">Verifiable Migration &amp; Vault Guide</a> ·
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/mit-guidelines.md" target="_blank" rel="noopener">MIT Lab Guidelines</a>
         </p>
       </div>
     </section>
@@ -720,13 +727,13 @@
         <a id="shareLI" class="share-btn" target="_blank" rel="noopener">LinkedIn</a>
         <a id="shareMail" class="share-btn">Email Colleague</a>
         <button id="copySlackBtn" class="share-btn" type="button">Copy Slack / Teams Note</button>
-        <a class="share-btn" href="https://github.com/ricfulop/pqc-audit" target="_blank" rel="noopener">★ Star on GitHub</a>
+        <a class="share-btn" href="https://github.com/ricfulop/airgap-pqc-audit" target="_blank" rel="noopener">★ Star on GitHub</a>
       </div>
     </div>
 
     <footer>
-      <div><strong>pqc-audit</strong> · Written by Ric Fulop, MIT Center for Bits and Atoms and General Flash · MIT License</div>
-      <div><a href="https://github.com/ricfulop/pqc-audit" target="_blank" rel="noopener">github.com/ricfulop/pqc-audit</a> · MIT License</div>
+      <div><strong>airgap-pqc-audit</strong> · Written by Ric Fulop, MIT Center for Bits and Atoms and General Flash · MIT License</div>
+      <div><a href="https://github.com/ricfulop/airgap-pqc-audit" target="_blank" rel="noopener">github.com/ricfulop/airgap-pqc-audit</a> · MIT License</div>
     </footer>
   </div>
 
@@ -1242,16 +1249,161 @@
         });
       });
 
-      document.getElementById('downloadBtn').addEventListener('click', function () {
-        var blob = new Blob([buildMarkdownReport()], { type: 'text/markdown;charset=utf-8' });
+      function downloadText(filename, content, mime) {
+        var blob = new Blob([content], { type: mime || 'text/plain;charset=utf-8' });
         var url = URL.createObjectURL(blob);
         var a = document.createElement('a');
         a.href = url;
-        a.download = 'pqc-prescan-' + (state.repoName || 'repo') + '-DO-NOT-COMMIT.md';
+        a.download = filename;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
+      }
+
+      function buildCbomAttestation() {
+        var counts = {
+          committedKeys: state.privateKeys.length,
+          P0: state.findings.filter(function (f) { return f.tier === 'P0'; }).length,
+          P1: state.findings.filter(function (f) { return f.tier === 'P1'; }).length,
+          P2: state.findings.filter(function (f) { return f.tier === 'P2'; }).length,
+          P3: state.findings.filter(function (f) { return f.tier === 'P3'; }).length,
+          testFixtures: state.testFindings.length
+        };
+        return {
+          bomFormat: 'CycloneDX',
+          specVersion: '1.6',
+          version: 1,
+          metadata: {
+            timestamp: new Date().toISOString(),
+            tools: [{ name: 'airgap-pqc-audit', vendor: 'MIT Center for Bits and Atoms / General Flash' }],
+            component: { type: 'application', name: state.repoName || 'scanned-project' }
+          },
+          attestation: {
+            mode: 'read-only-offline',
+            filesScanned: state.scannedFiles,
+            summaryCounts: counts,
+            p0Clear: counts.committedKeys === 0 && counts.P0 === 0
+          },
+          findings: state.findings.map(function (f) {
+            return {
+              tier: f.tier,
+              location: f.location,
+              signal: f.signal,
+              redactedSnippet: f.snippet
+            };
+          })
+        };
+      }
+
+      // --- Offline Encrypted Vault (WebCrypto AES-256-GCM + PBKDF2-SHA256 600k iters) ---
+      function b64Encode(bytes) {
+        var bin = '';
+        for (var i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+        return btoa(bin);
+      }
+      function b64Decode(str) {
+        var bin = atob(str);
+        var out = new Uint8Array(bin.length);
+        for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+        return out;
+      }
+      async function deriveVaultKey(passphrase, salt) {
+        var enc = new TextEncoder();
+        var baseKey = await crypto.subtle.importKey('raw', enc.encode(passphrase), 'PBKDF2', false, ['deriveKey']);
+        return crypto.subtle.deriveKey(
+          { name: 'PBKDF2', salt: salt, iterations: 600000, hash: 'SHA-256' },
+          baseKey,
+          { name: 'AES-GCM', length: 256 },
+          false,
+          ['encrypt', 'decrypt']
+        );
+      }
+
+      document.getElementById('vaultSaveBtn').addEventListener('click', async function () {
+        if (!window.crypto || !crypto.subtle) {
+          alert('WebCrypto is unavailable in this browser context (requires HTTPS or localhost).');
+          return;
+        }
+        var pass = window.prompt('Enter a strong passphrase to encrypt this .pqcvault locally (AES-256-GCM, 600k PBKDF2-SHA256). Store the file OUTSIDE your Git repo:');
+        if (!pass || pass.length < 8) {
+          if (pass !== null) alert('Please use a passphrase of at least 8 characters.');
+          return;
+        }
+        var salt = crypto.getRandomValues(new Uint8Array(16));
+        var iv = crypto.getRandomValues(new Uint8Array(12));
+        var key = await deriveVaultKey(pass, salt);
+        var payload = JSON.stringify(buildCbomAttestation());
+        var ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(payload)));
+        var envelope = {
+          format: 'airgap-pqc-vault',
+          version: 1,
+          kdf: 'PBKDF2-SHA256',
+          iterations: 600000,
+          cipher: 'AES-256-GCM',
+          salt: b64Encode(salt),
+          iv: b64Encode(iv),
+          ciphertext: b64Encode(ct)
+        };
+        downloadText('airgap-pqc-' + (state.repoName || 'repo') + '.pqcvault', JSON.stringify(envelope, null, 2), 'application/json');
+      });
+
+      var vaultInput = document.getElementById('vaultInput');
+      document.getElementById('vaultDiffBtn').addEventListener('click', function () {
+        vaultInput.value = '';
+        vaultInput.click();
+      });
+
+      vaultInput.addEventListener('change', async function () {
+        if (!vaultInput.files || !vaultInput.files[0]) return;
+        try {
+          var raw = JSON.parse(await vaultInput.files[0].text());
+          var prev;
+          if (raw.format === 'airgap-pqc-vault') {
+            var pass = window.prompt('Enter passphrase to decrypt previous .pqcvault locally:');
+            if (!pass) return;
+            var key = await deriveVaultKey(pass, b64Decode(raw.salt));
+            var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Decode(raw.iv) }, key, b64Decode(raw.ciphertext));
+            prev = JSON.parse(new TextDecoder().decode(pt));
+          } else if (raw.findings) {
+            prev = raw;
+          } else {
+            alert('Unrecognized vault or attestation file.');
+            return;
+          }
+
+          var keyOf = function (f) { return f.tier + '|' + f.location + '|' + f.signal; };
+          var prevSet = new Set((prev.findings || []).map(keyOf));
+          var currSet = new Set(state.findings.map(keyOf));
+          var resolved = 0, added = 0, unchanged = 0;
+          prevSet.forEach(function (k) { if (currSet.has(k)) unchanged++; else resolved++; });
+          currSet.forEach(function (k) { if (!prevSet.has(k)) added++; });
+
+          var banner = document.getElementById('diffBanner');
+          banner.classList.remove('hidden');
+          banner.innerHTML = '<strong>Vault Baseline Diff (vs. ' + esc((prev.metadata && prev.metadata.timestamp) || 'previous scan') + '):</strong> ' +
+            '<span style="color:var(--green);font-weight:700;">' + resolved + ' resolved</span> · ' +
+            '<span style="color:var(--red);font-weight:700;">' + added + ' new</span> · ' +
+            '<span>' + unchanged + ' unchanged</span>.';
+        } catch (err) {
+          alert('Could not decrypt or parse vault file (wrong passphrase or corrupted file).');
+        }
+      });
+
+      document.getElementById('cbomBtn').addEventListener('click', function () {
+        downloadText(
+          'airgap-pqc-attestation-' + (state.repoName || 'repo') + '.json',
+          JSON.stringify(buildCbomAttestation(), null, 2),
+          'application/json'
+        );
+      });
+
+      document.getElementById('downloadBtn').addEventListener('click', function () {
+        downloadText(
+          'airgap-pqc-prescan-' + (state.repoName || 'repo') + '-DO-NOT-COMMIT.md',
+          buildMarkdownReport(),
+          'text/markdown;charset=utf-8'
+        );
       });
 
       // --- File Picker (File System Access API first for instant progress + pruning, webkitdirectory fallback) ---
@@ -1464,7 +1616,7 @@
       });
 
       // --- Share / Viral Buttons (Zero Scan Data Included) ---
-      var APP_URL = 'https://ricfulop.github.io/pqc-audit/';
+      var APP_URL = 'https://ricfulop.github.io/airgap-pqc-audit/';
       var X_TEXT = 'Just checked our codebase for Post-Quantum Cryptography (PQC) readiness after the Dec 2026 NSA/CISA advisory. Free, 100% offline in-browser scanner + safe migration guide (so you don\'t brick prod) by @ricfulop (MIT CBA):';
       var SLACK_TEXT = 'Heads up team — given the Dec 2026 NSA/CISA post-quantum cryptography advisory (especially around 256-bit ECC), here is a free 100% offline in-browser scanner & "don\'t brick your app" migration kit we can use to check our repos safely: ' + APP_URL;
       var MAIL_SUBJECT = 'Quick PQC readiness check for our software (100% offline tool)';

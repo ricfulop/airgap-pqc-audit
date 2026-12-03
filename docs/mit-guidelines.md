@@ -1,6 +1,6 @@
 # Guidance for MIT Labs, Research Groups & Campus Projects
 
-This guide adapts `pqc-audit` for MIT engineering teams, research labs, student projects, and spinouts.
+This guide adapts `airgap-pqc-audit` for MIT engineering teams, research labs, student projects, and spinouts.
 
 ---
 

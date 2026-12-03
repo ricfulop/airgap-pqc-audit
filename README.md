@@ -1,15 +1,15 @@
-# pqc-audit
+# airgap-pqc-audit
 
-[![CI](https://github.com/ricfulop/pqc-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ricfulop/pqc-audit/actions/workflows/ci.yml)
-[![Live Offline Scanner](https://img.shields.io/badge/Live%20Web%20Scanner-100%25%20Offline-2563eb.svg)](https://ricfulop.github.io/pqc-audit/)
+[![CI](https://github.com/ricfulop/airgap-pqc-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ricfulop/airgap-pqc-audit/actions/workflows/ci.yml)
+[![Live Offline Scanner](https://img.shields.io/badge/Live%20Web%20Scanner-100%25%20Offline-2563eb.svg)](https://ricfulop.github.io/airgap-pqc-audit/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
 [![Mode: Read-Only & Offline](https://img.shields.io/badge/Mode-Read--Only%20%26%20Offline-brightgreen.svg)](#quickstart-3-step-safe-workflow)
 [![Standards: NIST FIPS 203 / 204](https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204-purple.svg)](#priority-tiers-used-across-this-kit)
 
-**Read-only Post-Quantum Cryptography (PQC) audit prompts, offline browser & CLI scanners, live TLS PQC probe, and "don't brick your app" migration playbooks.**
+**Air-gapped, read-only Post-Quantum Cryptography (PQC) audit prompts, offline browser & CLI scanners, encrypted local vault + baseline diffing, CycloneDX CBOM attestations, live TLS PQC probe, and "don't brick your app" verifiable migration playbooks.**
 
 > **Non-technical or want a 10-second scan with zero install?**
-> Open the **[100% Offline In-Browser Scanner & 5-Minute Owner Checklist](https://ricfulop.github.io/pqc-audit/)** — enforces CSP `connect-src 'none'` (zero bytes ever leave your computer), includes a traffic-light scorecard, and a no-code checklist for Cloudflare, Vercel, Shopify, AWS, Google Workspace, and MIT labs.
+> Open the **[100% Offline In-Browser Scanner & 5-Minute Owner Checklist](https://ricfulop.github.io/airgap-pqc-audit/)** — enforces CSP `connect-src 'none'` (zero bytes ever leave your computer), includes a traffic-light scorecard, encrypted `.pqcvault` snapshots & burn-down diffs, CycloneDX CBOM export, and a no-code checklist for Cloudflare, Vercel, Shopify, AWS, Google Workspace, and MIT labs.
 
 *Written by **Ric Fulop**, MIT Center for Bits and Atoms and General Flash · MIT License*
 
@@ -23,7 +23,7 @@ Two mistakes hurt teams right now:
 1. **Doing nothing** while long-lived data is harvested today or exposed to weakened 256-bit curves.
 2. **Panic-swapping algorithms blindly** and bricking production (4 KB cookie overflows, DB column truncation, dropped middlebox handshakes, locked-out SSH/deploy keys, or unreadable KMS/SOPS/`age` backups).
 
-`pqc-audit` gives you a safe, repeatable, zero-install toolkit to **inventory first, verify offline, and migrate without outages**.
+`airgap-pqc-audit` gives you a safe, repeatable, zero-install toolkit to **inventory first, verify offline, track remediation in an encrypted vault, and migrate without outages**.
 
 ```mermaid
 flowchart LR
@@ -39,12 +39,13 @@ flowchart LR
 
 | File | Purpose |
 | --- | --- |
-| [`docs/index.html`](https://ricfulop.github.io/pqc-audit/) | **100% offline in-browser scanner & 5-minute non-technical owner checklist** (`connect-src 'none'` CSP, drag-and-drop folder scan, traffic-light scorecard, redacted ZDR prompt copy). |
+| [`docs/index.html`](https://ricfulop.github.io/airgap-pqc-audit/) | **100% offline in-browser scanner & 5-minute owner checklist** (`connect-src 'none'` CSP, drag-and-drop folder scan, encrypted `.pqcvault` save & burn-down diff, CycloneDX CBOM attestation export, redacted ZDR prompt copy). |
 | [`scripts/pqc-prescan.sh`](./scripts/pqc-prescan.sh) | Zero-dependency, **read-only, offline** deterministic pre-scanner (lockfiles, Dockerfiles, cert/SSH metadata via `openssl`/`ssh-keygen`, SOPS/`age` secrets, 256-bit ECC, TLS, JWT, KMS, SHA-1/MD5/AES-128). Never prints private keys. |
 | [`scripts/check-tls-pqc.sh`](./scripts/check-tls-pqc.sh) | Live TLS probe that checks **both** hybrid `X25519MLKEM768` support **and** classical fallback (so you confirm older clients aren't bricked), plus leaf cert curve/expiry. |
 | [`prompts/pqc-audit.md`](./prompts/pqc-audit.md) | Copy-paste **read-only AI audit prompt** with exact `file:line` citations, no-outbound-network rule, ARN/IP/key redaction, and `P0`–`P3` tiers. |
 | [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) | **"Don't Brick Your App" Pre-Flight prompt**—run on a single finding *before* editing code to check callers, byte-size blowups, DB columns, 4 KB cookie limits, dual-accept rollout order, and rollback plan. |
 | [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md) | Key/signature byte-size comparison table, 8-surface Bricking Danger Matrix, and 5-point pre-merge checklist. |
+| [`docs/verifiable-migration.md`](./docs/verifiable-migration.md) | **Verifiable PQC Migration & Encrypted Vault guide** — pairing coding agents with formal verification / differential equivalence harnesses, `.pqcvault` & `cbash` vault storage, and CycloneDX CBOM attestations. |
 | [`docs/stack-readiness.md`](./docs/stack-readiness.md) | Runtime & proxy PQC readiness cheat sheet (Go, OpenSSL, BoringSSL, Rust, Node, Python, Java, Cloudflare, AWS, GCP, Nginx, Caddy, Envoy) + config footguns that silently disable PQC. |
 | [`docs/mit-guidelines.md`](./docs/mit-guidelines.md) | Tailored guidance for MIT labs, research groups, IRB/long-lived datasets, Touchstone/IS&T boundaries, and spinouts. |
 | [`examples/sample-audit-report.md`](./examples/sample-audit-report.md) | Redacted example output on a fictional repo so you know what a clean, ticket-ready audit looks like. |
@@ -56,10 +57,10 @@ flowchart LR
 ### Step 1 — Run the Offline Deterministic Pre-Scan (No AI, No Network)
 
 ```bash
-git clone https://github.com/ricfulop/pqc-audit.git
-cd pqc-audit
+git clone https://github.com/ricfulop/airgap-pqc-audit.git
+cd airgap-pqc-audit
 
-# Scan a target repo (read-only; save output OUTSIDE the target repo)
+# Scan a target repo (read-only; save output OUTSIDE the target repo or into your cbash vault)
 ./scripts/pqc-prescan.sh /path/to/your-repo > /tmp/your-repo-prescan.md
 ```
 
@@ -120,6 +121,15 @@ Use a **current-generation frontier reasoning/coding model** with large context 
 > **Two rules follow from this:**
 > 1. **Use US/Western Enterprise ZDR endpoints** (or Western open-weight models like **Mistral Large 4**, **Amazon Ergo**, or **Llama 4** if self-hosting) for security audits and patching.
 > 2. **Open weights ≠ a security perimeter.** Never rely on a prompt or a model's chain-of-thought to stop data exfiltration. If you run *any* local/open-weight agent on sensitive code, run it in a container/sandbox with **outbound network disabled** (`--network=none` or strict egress firewall).
+
+---
+
+## Encrypted Vault, CBOM Attestations & Verifiable Migrations
+
+- **Encrypted Local Vault (`.pqcvault`) & Baseline Diffing:** Save passphrase-encrypted snapshots (`AES-256-GCM` + `PBKDF2-SHA256`, 600k iterations) locally from the web scanner and diff future scans (`Resolved / New / Unchanged`) to track burn-down over time.
+- **`cbash` Vault Integration:** For CLI and team workflows, store `pqc-prescan.sh` outputs and `airgap-pqc-attestation.json` baselines directly inside your encrypted **`cbash` vault** instead of plaintext files on disk.
+- **CycloneDX 1.6 CBOM & PQC Readiness Attestations:** Export redacted, machine-readable `airgap-pqc-attestation.json` artifacts for coding agents, CI regression gates, multi-repo fleet rollups, and SOC 2 / EO 14412 / NIST IR 8547 questionnaires.
+- **Verifiable Code Execution for Migrations:** See [`docs/verifiable-migration.md`](./docs/verifiable-migration.md) for pairing AI-drafted migration PRs with formal state-machine invariants (TLA+), differential round-trip equivalence fuzzing, bounded size/memory-safety proofs (Kani/Verus/CBMC), and NIST ACVP test vectors so migrations are proven safe before merge.
 
 ---
 

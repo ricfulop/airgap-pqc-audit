@@ -1,7 +1,9 @@
-# Never commit audit reports or cryptographic material
+# Never commit audit reports, vaults, or cryptographic material
 *pqc-audit-report*
 *pqc-prescan-output*
+*airgap-pqc-attestation*
 *crypto-inventory*
+*.pqcvault
 audit-output/
 reports/
 *.pem

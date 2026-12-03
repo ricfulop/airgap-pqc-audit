@@ -1,9 +1,9 @@
 # Security Policy
 
 ## Do Not Post Real Audit Reports in Public Issues
-`pqc-audit` generates cryptographic inventories that can serve as a targeting map for your infrastructure. **Never paste real audit outputs, private keys, internal hostnames, or cloud ARNs into GitHub issues or pull requests.**
+`airgap-pqc-audit` generates cryptographic inventories that can serve as a targeting map for your infrastructure. **Never paste real audit outputs, private keys, internal hostnames, or cloud ARNs into GitHub issues or pull requests.**
 
-## Reporting a Security Issue in `pqc-audit`
+## Reporting a Security Issue in `airgap-pqc-audit`
 If you discover a bug in `scripts/pqc-prescan.sh`, `scripts/check-tls-pqc.sh`, or any prompt that could:
 - accidentally print private key material or secrets,
 - write files inside a target repository,

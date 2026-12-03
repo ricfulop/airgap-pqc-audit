@@ -1,4 +1,4 @@
-# Contributing to `pqc-audit`
+# Contributing to `airgap-pqc-audit`
 
 Contributions from engineers, security teams, and MIT labs are welcome!
 
