@@ -1,0 +1,28 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  verify-scripts:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Syntax check shell scripts
+        run: |
+          bash -n scripts/pqc-prescan.sh
+          bash -n scripts/check-tls-pqc.sh
+
+      - name: Run shellcheck
+        run: shellcheck scripts/pqc-prescan.sh scripts/check-tls-pqc.sh
+
+      - name: Smoke-test pqc-prescan.sh (read-only)
+        run: |
+          ./scripts/pqc-prescan.sh . > /tmp/prescan-smoke.md
+          grep -q "## 1. Runtime, Container & Lockfile Inventory" /tmp/prescan-smoke.md
+          grep -q "## 2. Key, Certificate & SSH Files" /tmp/prescan-smoke.md
+          git status --porcelain | (! grep .)

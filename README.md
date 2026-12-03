@@ -1,10 +1,33 @@
 # pqc-audit
 
-**Read-only Post-Quantum Cryptography (PQC) audit prompts, offline pre-scanner, and "don't brick your app" migration playbooks.**
+[![CI](https://github.com/ricfulop/pqc-audit/actions/workflows/ci.yml/badge.svg)](https://github.com/ricfulop/pqc-audit/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](./LICENSE)
+[![Mode: Read-Only & Offline](https://img.shields.io/badge/Mode-Read--Only%20%26%20Offline-brightgreen.svg)](#quickstart-3-step-safe-workflow)
+[![Standards: NIST FIPS 203 / 204](https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204-purple.svg)](#priority-tiers-used-across-this-kit)
 
-Built for engineering teams, MIT labs/research groups, and open-source maintainers responding to the **December 2026 NSA / CISA / ONCD post-quantum advisory** (*"Immediate Actions to Push Toward Post-Quantum"*) and the joint industry push to accelerate migration off classical asymmetric cryptography—especially **256-bit elliptic curves (`P-256`, `X25519`, `Ed25519`, `secp256k1`)**—toward **hybrid ML-KEM** (FIPS 203) and **ML-DSA** (FIPS 204).
+**Read-only Post-Quantum Cryptography (PQC) audit prompts, offline pre-scanner, live TLS PQC probe, and "don't brick your app" migration playbooks.**
 
-> **Core philosophy:** Map first, verify offline, migrate in stages. **Never** run an automated find-and-replace crypto swap in production.
+*Written by **Ric Fulop**, MIT Center for Bits and Atoms*
+
+---
+
+## Why This Exists
+
+In **December 2026**, the NSA, CISA, and ONCD issued an urgent advisory (*"Immediate Actions to Push Toward Post-Quantum"*), backed by a joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle, pushing organizations to accelerate migration off classical asymmetric cryptography—especially **256-bit elliptic curves (`P-256`, `X25519`, `Ed25519`, `secp256k1`)**—toward **hybrid ML-KEM** (FIPS 203) and **ML-DSA** (FIPS 204).
+
+Two mistakes hurt teams right now:
+1. **Doing nothing** while long-lived data is harvested today or exposed to weakened 256-bit curves.
+2. **Panic-swapping algorithms blindly** and bricking production (4 KB cookie overflows, DB column truncation, dropped middlebox handshakes, locked-out SSH/deploy keys, or unreadable KMS/SOPS/`age` backups).
+
+`pqc-audit` gives you a safe, repeatable, zero-install toolkit to **inventory first, verify offline, and migrate without outages**.
+
+```mermaid
+flowchart LR
+    A["1. Offline Pre-Scan<br/>scripts/pqc-prescan.sh"] --> B["2. Read-Only AI Audit<br/>prompts/pqc-audit.md<br/>(Trusted ZDR Model)"]
+    B --> C["3. Pre-Flight Bricking Check<br/>prompts/pqc-migration-preflight.md"]
+    C --> D["4. Staged Rollout<br/>Dual-Accept -> Canary -> Cutover"]
+    D --> E["5. Live TLS Verify<br/>scripts/check-tls-pqc.sh"]
+```
 
 ---
 
@@ -12,11 +35,14 @@ Built for engineering teams, MIT labs/research groups, and open-source maintaine
 
 | File | Purpose |
 | --- | --- |
-| [`scripts/pqc-prescan.sh`](./scripts/pqc-prescan.sh) | Zero-dependency, **read-only, offline** deterministic pre-scanner (maps lockfiles, Dockerfiles, cert/SSH metadata via `openssl`/`ssh-keygen`, SOPS/`age` secrets, 256-bit ECC, TLS, JWT, KMS, and legacy SHA-1/MD5/AES-128). Never prints private keys. |
-| [`prompts/pqc-audit.md`](./prompts/pqc-audit.md) | Copy-paste **read-only AI audit prompt** with strict citation, redaction, no-outbound-network, and P0–P3 priority rules. |
-| [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) | **Pre-Flight "Don't Brick Your App" prompt**—run on a single finding *before* editing code to check byte-size blowups, DB columns, 4 KB cookie limits, dual-accept rollout order, and rollback steps. |
-| [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md) | Byte-size comparison table, bricking danger matrix (TLS, JWTs, KMS, SSH, mTLS, mobile/IoT pinning, webhooks), and pre-merge checklist. |
+| [`scripts/pqc-prescan.sh`](./scripts/pqc-prescan.sh) | Zero-dependency, **read-only, offline** deterministic pre-scanner (lockfiles, Dockerfiles, cert/SSH metadata via `openssl`/`ssh-keygen`, SOPS/`age` secrets, 256-bit ECC, TLS, JWT, KMS, SHA-1/MD5/AES-128). Never prints private keys. |
+| [`scripts/check-tls-pqc.sh`](./scripts/check-tls-pqc.sh) | Live TLS probe that checks **both** hybrid `X25519MLKEM768` support **and** classical fallback (so you confirm older clients aren't bricked), plus leaf cert curve/expiry. |
+| [`prompts/pqc-audit.md`](./prompts/pqc-audit.md) | Copy-paste **read-only AI audit prompt** with exact `file:line` citations, no-outbound-network rule, ARN/IP/key redaction, and `P0`–`P3` tiers. |
+| [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) | **"Don't Brick Your App" Pre-Flight prompt**—run on a single finding *before* editing code to check callers, byte-size blowups, DB columns, 4 KB cookie limits, dual-accept rollout order, and rollback plan. |
+| [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md) | Key/signature byte-size comparison table, 8-surface Bricking Danger Matrix, and 5-point pre-merge checklist. |
+| [`docs/stack-readiness.md`](./docs/stack-readiness.md) | Runtime & proxy PQC readiness cheat sheet (Go, OpenSSL, BoringSSL, Rust, Node, Python, Java, Cloudflare, AWS, GCP, Nginx, Caddy, Envoy) + config footguns that silently disable PQC. |
 | [`docs/mit-guidelines.md`](./docs/mit-guidelines.md) | Tailored guidance for MIT labs, research groups, IRB/long-lived datasets, Touchstone/IS&T boundaries, and spinouts. |
+| [`examples/sample-audit-report.md`](./examples/sample-audit-report.md) | Redacted example output on a fictional repo so you know what a clean, ticket-ready audit looks like. |
 
 ---
 
@@ -27,7 +53,6 @@ Built for engineering teams, MIT labs/research groups, and open-source maintaine
 ```bash
 git clone https://github.com/ricfulop/pqc-audit.git
 cd pqc-audit
-chmod +x scripts/pqc-prescan.sh
 
 # Scan a target repo (read-only; save output OUTSIDE the target repo)
 ./scripts/pqc-prescan.sh /path/to/your-repo > /tmp/your-repo-prescan.md
@@ -37,36 +62,41 @@ Check Section 2 immediately: if any non-test **private key** is flagged as commi
 
 ### Step 2 — Run the Read-Only AI Audit
 
-Open your target repository in a **trusted, Zero-Data-Retention (ZDR) / Enterprise** coding agent (see [Recommended Models & Tools](#recommended-models--tools) below) and paste the prompt from [`prompts/pqc-audit.md`](./prompts/pqc-audit.md).
+Open your target repository in a **trusted, Zero-Data-Retention (ZDR) / Enterprise** coding agent (see [Recommended Models & Tools](#recommended-models--tools)) and paste [`prompts/pqc-audit.md`](./prompts/pqc-audit.md).
 
-- The prompt is strictly **read-only** and forbids outbound network calls, file creation inside the repo, and printing private keys/ARNs/account IDs.
-- Save the resulting Markdown report in a **restricted security workspace**—never commit it to the repo.
+- Strictly **read-only**: forbids outbound network calls, writing files inside the repo, and printing private keys/ARNs/account IDs.
+- Save the Markdown report in a **restricted security workspace**—never commit it to Git.
 
-### Step 3 — Pre-Flight & Stage Every Fix (Don't Brick Your App)
+### Step 3 — Pre-Flight, Stage & Verify (Don't Brick Your App)
 
 Before editing code for any P0/P1 finding:
-1. Paste that finding into [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) to check callers, DB column widths, cookie/header size limits, and dual-accept requirements.
+1. Paste that finding into [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) to verify callers, DB column widths, cookie/header size limits, and dual-accept requirements.
 2. Follow [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md): **widen schemas -> deploy dual-accept / hybrid -> test in staging -> canary -> cutover -> deprecate legacy**.
+3. For external TLS endpoints, verify both hybrid PQC **and** classical fallback:
+   ```bash
+   ./scripts/check-tls-pqc.sh staging.yourdomain.com
+   ```
 
 ---
 
 ## Recommended Models & Tools
 
-### 1. Deterministic Tools (Run First — No Hallucinations)
+### 1. Deterministic Tools (Run First — Zero Hallucinations)
 - **`scripts/pqc-prescan.sh`** (included) — fast, offline, zero-install baseline.
+- **`scripts/check-tls-pqc.sh`** (included) — verify live hybrid `X25519MLKEM768` + classical fallback.
 - **`ripgrep` (`rg`)** — fast regex scanning across source and IaC.
-- **IBM `cbomkit` / `cbomkit-theia`** — generates a standardized Cryptography Bill of Materials (CBOM).
+- **IBM `cbomkit` / `cbomkit-theia`** — standardized Cryptography Bill of Materials (CBOM).
 - **`semgrep`** — AST-aware crypto rules (catches subtle API calls regex misses).
 - **`openssl x509` & `ssh-keygen -lf`** — verify exact key sizes, curves, and expiry dates locally.
-- **`testssl.sh` / SSL Labs** — verify live external TLS 1.3 + hybrid ML-KEM (`X25519MLKEM768`) negotiation on your public endpoints.
+- **`testssl.sh` / SSL Labs** — deep external TLS verification.
 
 ### 2. AI Models for the Read-Only Audit
 Use a **frontier reasoning/coding model** with strong tool use and large context under **Enterprise / API Zero-Data-Retention (ZDR) / no-training terms**:
 - **Anthropic:** Claude Opus / Sonnet (Enterprise or ZDR API)
 - **OpenAI:** GPT-5 / Codex-class (Enterprise or ZDR API)
 - **Google:** Gemini Pro / frontier (Google Cloud Vertex AI / Enterprise ZDR)
-- **High-assurance tip:** For your most critical repo, run the audit with **two different model families** (plus the deterministic pre-scan) and diff the findings.
-- **Avoid small/fast models** for the primary audit—they frequently miss transitive lockfile dependencies, KMS/IaC defaults, and `age`/SOPS configs, or guess `file:line` numbers.
+- **High-assurance tip:** For your most critical repo, run the audit with **two different model families** (plus `pqc-prescan.sh`) and diff the findings.
+- **Avoid small/fast models** for the primary audit—they frequently miss transitive lockfile dependencies, KMS/IaC defaults, and `age`/SOPS configs, or hallucinate `file:line` citations.
 
 ### Model Security Warning
 
@@ -93,7 +123,7 @@ A completed PQC audit maps your crown-jewel data flows, internal library version
 
 ## Top 6 Ways Teams Brick Prod During PQC Migration
 
-Full details in [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md):
+Full details & byte-size tables in [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md):
 
 1. **Cookie & header overflow:** `ML-DSA-65/87` signatures are 3.3–4.6 KB (4.4–6.2 KB base64url)—putting them in JWT cookies breaks the **4 KB browser cookie limit** and logs out every user.
 2. **DB column truncation:** Storing PQC keys/signatures in `VARCHAR(255)` or fixed-width columns causes silent corruption or hard write failures.
@@ -115,8 +145,9 @@ Full details in [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbo
 
 ---
 
-## Contributing & License
+## Contributing, Security & License
 
-Contributions—especially language-specific crypto-agility guides, safe migration recipes, and pre-scanner improvements—are welcome via pull request.
-
-Licensed under the [MIT License](./LICENSE).
+- See [`CONTRIBUTING.md`](./CONTRIBUTING.md) to add stack guides, pre-scanner improvements, or migration lessons.
+- See [`SECURITY.md`](./SECURITY.md) for responsible disclosure (never post real audit outputs in public issues).
+- Licensed under the [MIT License](./LICENSE).
+- Written by **Ric Fulop**, MIT Center for Bits and Atoms.
