@@ -7,64 +7,96 @@
 #   3. Leaf certificate public key algorithm & curve/size
 #
 # Usage:
-#   ./scripts/check-tls-pqc.sh example.com [port]
+#   ./scripts/check-tls-pqc.sh [--strict] <hostname> [port]
 #
-# Requires OpenSSL 3.5+ for hybrid X25519MLKEM768 probing (falls back to cert &
-# classical checks with upgrade instructions if an older OpenSSL is installed).
+# Options:
+#   --strict  Exit non-zero if hybrid X25519MLKEM768 is not enabled or classical fallback fails.
+#
+# Requires OpenSSL 3.5+ for hybrid X25519MLKEM768 probing (auto-detects Homebrew
+# openssl@3 on macOS; falls back to cert & classical checks if unavailable).
 
 set -euo pipefail
 
-HOST="${1:-}"
-PORT="${2:-443}"
+STRICT=0
+ARGS=()
+for arg in "$@"; do
+  if [ "$arg" = "--strict" ]; then
+    STRICT=1
+  else
+    ARGS+=("$arg")
+  fi
+done
+
+HOST="${ARGS[0]:-}"
+PORT="${ARGS[1]:-443}"
 
 if [ -z "$HOST" ]; then
-  echo "Usage: $0 <hostname> [port]" >&2
+  echo "Usage: $0 [--strict] <hostname> [port]" >&2
   exit 1
 fi
 
-if ! command -v openssl >/dev/null 2>&1; then
+# Prefer user-supplied OPENSSL_BIN, then Homebrew OpenSSL 3 on macOS if system openssl is LibreSSL
+OPENSSL_BIN="${OPENSSL_BIN:-}"
+if [ -z "$OPENSSL_BIN" ]; then
+  SYS_VER="$(openssl version 2>/dev/null || true)"
+  if printf '%s' "$SYS_VER" | grep -qi 'LibreSSL' || ! printf '%s' "$SYS_VER" | grep -qE '^OpenSSL (3\.[5-9]|[4-9]\.)'; then
+    for candidate in /opt/homebrew/opt/openssl@3/bin/openssl /usr/local/opt/openssl@3/bin/openssl; do
+      if [ -x "$candidate" ]; then
+        OPENSSL_BIN="$candidate"
+        break
+      fi
+    done
+  fi
+fi
+OPENSSL_BIN="${OPENSSL_BIN:-openssl}"
+
+if ! command -v "$OPENSSL_BIN" >/dev/null 2>&1 && [ ! -x "$OPENSSL_BIN" ]; then
   echo "Error: openssl is required." >&2
   exit 1
 fi
 
-OPENSSL_VER="$(openssl version 2>/dev/null || echo 'unknown')"
+OPENSSL_VER="$("$OPENSSL_BIN" version 2>/dev/null || echo 'unknown')"
+FAILED=0
 
 echo "# Live TLS PQC & Fallback Check"
 echo
 echo "- **Target:** \`${HOST}:${PORT}\`"
 echo "- **Checked (UTC):** \`$(date -u '+%Y-%m-%dT%H:%M:%SZ')\`"
-echo "- **Local OpenSSL:** \`${OPENSSL_VER}\`"
+echo "- **Local OpenSSL:** \`${OPENSSL_VER}\` (\`${OPENSSL_BIN}\`)"
 echo
 
 # 1. Probe hybrid X25519MLKEM768
 echo "## 1. Hybrid Post-Quantum Key Exchange (X25519MLKEM768)"
-HYBRID_OUT="$(printf '' | openssl s_client -connect "${HOST}:${PORT}" -servername "$HOST" -tls1_3 -groups X25519MLKEM768 2>&1 || true)"
+HYBRID_OUT="$(printf '' | "$OPENSSL_BIN" s_client -connect "${HOST}:${PORT}" -servername "$HOST" -tls1_3 -groups X25519MLKEM768 2>&1 || true)"
 if printf '%s\n' "$HYBRID_OUT" | grep -qiE 'unknown group|invalid group|Error setting groups'; then
   echo "- **Status:** \`UNVERIFIED (local OpenSSL lacks X25519MLKEM768)\`"
   echo "- **How to test:** Upgrade to OpenSSL 3.5+ (e.g., \`brew install openssl@3\` on macOS or \`docker run --rm alpine:edge sh -c 'apk add -q openssl && openssl s_client -connect ${HOST}:${PORT} -servername ${HOST} -tls1_3 -groups X25519MLKEM768'\`)."
+  FAILED=1
 elif printf '%s\n' "$HYBRID_OUT" | grep -qi 'Peer Temp Key:.*X25519MLKEM768\|Server Temp Key:.*X25519MLKEM768\|Negotiated TLS1.3 group:.*X25519MLKEM768'; then
   GROUP_LINE="$(printf '%s\n' "$HYBRID_OUT" | grep -iE 'Temp Key:|Negotiated TLS1\.3 group:' | head -n 1 | sed 's/^[[:space:]]*//')"
   echo "- **Status:** \`PASS\` — Hybrid PQC negotiated (\`${GROUP_LINE}\`)"
 else
   echo "- **Status:** \`NOT ENABLED\` — Server did not negotiate \`X25519MLKEM768\`."
+  FAILED=1
 fi
 echo
 
 # 2. Probe classical fallback (don't brick older clients)
 echo "## 2. Classical Fallback Check (Anti-Bricking)"
-FALLBACK_OUT="$(printf '' | openssl s_client -connect "${HOST}:${PORT}" -servername "$HOST" -groups X25519:P-384:P-256 2>&1 || true)"
+FALLBACK_OUT="$(printf '' | "$OPENSSL_BIN" s_client -connect "${HOST}:${PORT}" -servername "$HOST" -groups X25519:P-384:P-256 2>&1 || true)"
 if printf '%s\n' "$FALLBACK_OUT" | grep -qE 'Protocol *: *TLSv1|New, TLSv1'; then
   PROTO="$(printf '%s\n' "$FALLBACK_OUT" | grep -E 'Protocol *:' | head -n 1 | sed 's/^[[:space:]]*//' || true)"
   CIPHER="$(printf '%s\n' "$FALLBACK_OUT" | grep -E 'Cipher *:|Cipher is ' | head -n 1 | sed 's/^[[:space:]]*//' || true)"
   echo "- **Status:** \`PASS\` — Classical fallback works (\`${PROTO:-TLSv1.x}\`; \`${CIPHER:-negotiated}\`)"
 else
   echo "- **Status:** \`WARN\` — Classical fallback handshake failed; verify older clients are not bricked."
+  FAILED=1
 fi
 echo
 
 # 3. Inspect leaf certificate
 echo "## 3. Leaf Certificate Metadata"
-CERT_INFO="$(printf '' | openssl s_client -connect "${HOST}:${PORT}" -servername "$HOST" 2>/dev/null | openssl x509 -noout -text 2>/dev/null | grep -E 'Public Key Algorithm|Public-Key:|ASN1 OID:|Signature Algorithm:|Not After :' | sed 's/^[[:space:]]*//' || true)"
+CERT_INFO="$(printf '' | "$OPENSSL_BIN" s_client -connect "${HOST}:${PORT}" -servername "$HOST" 2>/dev/null | "$OPENSSL_BIN" x509 -noout -text 2>/dev/null | grep -E 'Public Key Algorithm|Public-Key:|ASN1 OID:|Signature Algorithm:|Not After :' | sed 's/^[[:space:]]*//' || true)"
 if [ -n "$CERT_INFO" ]; then
   echo '```text'
   printf '%s\n' "$CERT_INFO"
@@ -74,4 +106,8 @@ if [ -n "$CERT_INFO" ]; then
   fi
 else
   echo "_Could not read leaf certificate._"
+fi
+
+if [ "$STRICT" -eq 1 ] && [ "$FAILED" -ne 0 ]; then
+  exit 2
 fi

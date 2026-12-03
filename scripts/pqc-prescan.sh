@@ -48,6 +48,9 @@ search_code() {
       --glob '!*.map' \
       --glob '!*lock*' \
       --glob '!*.lock' \
+      --glob '!*.md' \
+      --glob '!*.txt' \
+      --glob '!*.rst' \
       -e "$pattern" "$TARGET" 2>/dev/null | head -n "$max_lines" || true
   else
     grep -rnE \
@@ -62,8 +65,19 @@ search_code() {
       --exclude='*.map' \
       --exclude='*lock*' \
       --exclude='*.lock' \
+      --exclude='*.md' \
+      --exclude='*.txt' \
+      --exclude='*.rst' \
       "$pattern" "$TARGET" 2>/dev/null | head -n "$max_lines" || true
   fi
+}
+
+redact_lines() {
+  sed -E \
+    -e "s|$TARGET/||g" \
+    -e 's/arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^[:space:]"'"'"'`]*([A-Za-z0-9._-]{4})/arn:aws:...:****\1/g' \
+    -e 's/(^|[^0-9])[0-9]{12}([^0-9]|$)/\1********0000\2/g' \
+    -e 's/(^|[^0-9])(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})([^0-9]|$)/\1[redacted-ip]\4/g'
 }
 
 relpath() {
@@ -145,11 +159,11 @@ fi
 echo
 
 progress "Step 4/5: Scanning source & configs for asymmetric crypto / 256-bit ECC / TLS / KMS..."
-echo "## 4. High-Signal Asymmetric Crypto, 256-bit ECC, TLS, JWT & KMS Matches (capped at 120 lines)"
+echo "## 4. High-Signal Asymmetric Crypto, 256-bit ECC, TLS, JWT & KMS Matches (docs excluded, redacted, capped at 120 lines)"
 echo '```text'
 MATCHES="$(search_code 'P-256|prime256v1|secp256r1|secp256k1|X25519|Ed25519|ES256|EdDSA|RS256|RS384|RS512|PS256|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P256|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|ssl_ciphers|ssl_ecdh_curve|CurvePreferences|CipherSuites|TLSv1\.2|TLS_1_2|ML-KEM|ML-DSA|X25519MLKEM768|cosign|sigstore|age1[a-z0-9]{10,}' 120)"
 if [ -n "$MATCHES" ]; then
-  printf '%s\n' "$MATCHES" | sed "s|$TARGET/||g"
+  printf '%s\n' "$MATCHES" | redact_lines
 else
   echo "(No direct matches found in non-lockfile source/config)"
 fi
@@ -157,11 +171,11 @@ echo '```'
 echo
 
 progress "Step 5/5: Scanning for legacy hashes & ciphers (SHA-1 / MD5 / AES-128)..."
-echo "## 5. Legacy Symmetric & Hash Matches (SHA-1 / MD5 / AES-128 / 3DES / RC4 — capped at 80 lines)"
+echo "## 5. Legacy Symmetric & Hash Matches (SHA-1 / MD5 / AES-128 / 3DES / RC4 — redacted, capped at 80 lines)"
 echo '```text'
 LEGACY="$(search_code 'SHA-?1|sha1|MD5|md5|AES[-_]?128|aes-128|3DES|DES-EDE|RC4|AES/.*ECB' 80)"
 if [ -n "$LEGACY" ]; then
-  printf '%s\n' "$LEGACY" | sed "s|$TARGET/||g"
+  printf '%s\n' "$LEGACY" | redact_lines
 else
   echo "(No direct legacy matches found)"
 fi

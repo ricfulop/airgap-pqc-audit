@@ -4,6 +4,18 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; connect-src 'none'; form-action 'none'; base-uri 'none';" />
+  <meta name="description" content="100% offline in-browser Post-Quantum Cryptography (PQC) scanner for folders or ZIP files, 5-minute no-code owner checklist, and guided wave-by-wave fix plan." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://ricfulop.github.io/airgap-pqc-audit/" />
+  <meta property="og:title" content="airgap-pqc-audit — Post-Quantum Readiness Without Bricking Your App" />
+  <meta property="og:description" content="Drop a project folder or ZIP locally in your browser (zero bytes uploaded), get a plain-English verdict, and follow a safe step-by-step fix loop for the Dec 2026 NSA / CISA advisory." />
+  <meta property="og:image" content="https://ricfulop.github.io/airgap-pqc-audit/og-card.png" />
+  <meta property="og:image:width" content="1200" />
+  <meta property="og:image:height" content="630" />
+  <meta name="twitter:card" content="summary_large_image" />
+  <meta name="twitter:title" content="airgap-pqc-audit — Post-Quantum Readiness Without Bricking Your App" />
+  <meta name="twitter:description" content="100% offline in-browser PQC scanner (folder or ZIP), 5-minute owner checklist, and guided wave-by-wave fix plan. Zero bytes leave your computer." />
+  <meta name="twitter:image" content="https://ricfulop.github.io/airgap-pqc-audit/og-card.png" />
   <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
   <title>airgap-pqc-audit — Offline Post-Quantum Cryptography Scanner</title>
   <style>
@@ -52,24 +64,12 @@
     [data-theme="light"] .alert.danger { color: #991b1b; }
     [data-theme="light"] .alert.warn { color: #9a3412; }
     [data-theme="light"] .alert.info { color: #1e3a8a; }
+    [data-theme="light"] .alert.success { color: #14532d; }
     [data-theme="light"] .trust-strip code,
     [data-theme="light"] td code { background: rgba(15, 23, 42, 0.06); }
     [data-theme="light"] .dropzone { border-color: #cbd5e1; }
-    .theme-btn {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 30px;
-      height: 30px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
-      background: var(--surface);
-      color: var(--muted);
-      cursor: pointer;
-      padding: 0;
-    }
-    .theme-btn:hover { color: var(--text); border-color: var(--accent); }
-    .theme-btn svg { width: 15px; height: 15px; }
+    [data-theme="light"] .modal-card { box-shadow: 0 20px 60px rgba(15, 23, 42, 0.18); }
+
     * { box-sizing: border-box; }
     body {
       margin: 0;
@@ -86,8 +86,8 @@
     /* Header */
     header {
       border-bottom: 1px solid var(--border);
-      padding-bottom: 22px;
-      margin-bottom: 24px;
+      padding-bottom: 20px;
+      margin-bottom: 20px;
     }
     .top-row {
       display: flex;
@@ -97,11 +97,7 @@
       gap: 12px;
       margin-bottom: 10px;
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
+    .brand { display: flex; align-items: center; gap: 10px; }
     .logo {
       width: 34px;
       height: 34px;
@@ -109,13 +105,10 @@
       background: linear-gradient(135deg, #2563eb, #7c3aed);
       display: grid;
       place-items: center;
-      font-weight: 800;
-      font-size: 14px;
-      letter-spacing: -0.5px;
       color: #fff;
     }
     h1 { margin: 0; font-size: 24px; letter-spacing: -0.4px; }
-    .badges { display: flex; flex-wrap: wrap; gap: 8px; }
+    .badges { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
     .badge {
       display: inline-flex;
       align-items: center;
@@ -130,6 +123,21 @@
     }
     .badge.safe { border-color: rgba(74, 222, 128, 0.35); color: var(--green); background: var(--green-bg); }
     .badge.nist { border-color: rgba(192, 132, 252, 0.35); color: var(--purple); background: var(--purple-bg); }
+    .theme-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--muted);
+      cursor: pointer;
+      padding: 0;
+    }
+    .theme-btn:hover { color: var(--text); border-color: var(--accent); }
+    .theme-btn svg { width: 15px; height: 15px; }
     .subtitle { margin: 6px 0 8px; color: var(--muted); font-size: 15px; max-width: 780px; }
     .byline { font-size: 13px; color: var(--muted); }
     .byline strong { color: var(--text); }
@@ -140,12 +148,12 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
+      gap: 10px;
       background: rgba(74, 222, 128, 0.06);
       border: 1px solid rgba(74, 222, 128, 0.25);
       border-radius: 10px;
-      padding: 12px 16px;
-      margin-bottom: 22px;
+      padding: 10px 14px;
+      margin-bottom: 18px;
       font-size: 13px;
     }
     .trust-strip code {
@@ -157,20 +165,55 @@
       font-size: 12px;
     }
 
-    /* Tabs */
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 22px;
+    /* Mobile Helper Banner */
+    .mobile-banner {
+      display: none;
+      background: rgba(96, 165, 250, 0.1);
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 10px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      font-size: 13px;
     }
+    .mobile-banner-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 8px; }
+    @media (max-width: 720px), (hover: none) and (pointer: coarse) {
+      .mobile-banner { display: block; }
+    }
+
+    /* Quick Start Situation Chooser */
+    .start-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 18px;
+    }
+    .start-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+      text-align: left;
+      cursor: pointer;
+      color: var(--text);
+      transition: border-color 0.15s ease, background 0.15s ease;
+    }
+    .start-card:hover { border-color: var(--accent); }
+    .start-card.active {
+      border-color: var(--accent);
+      background: rgba(59, 130, 246, 0.09);
+    }
+    .start-card-title { font-size: 14px; font-weight: 700; margin-bottom: 4px; }
+    .start-card-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+
+    /* Tabs */
+    .tabs { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
     .tab-btn {
       background: var(--surface);
       color: var(--muted);
       border: 1px solid var(--border);
-      padding: 10px 16px;
+      padding: 9px 15px;
       border-radius: 9px;
-      font-size: 14px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       transition: all 0.15s ease;
@@ -189,74 +232,59 @@
       border: 2px dashed #334668;
       background: var(--surface);
       border-radius: 14px;
-      padding: 36px 24px;
+      padding: 34px 24px;
       text-align: center;
       transition: all 0.15s ease;
       cursor: pointer;
     }
+    .dropzone:hover { border-color: var(--accent); }
     .dropzone.dragover {
       border-color: var(--accent);
-      background: rgba(59, 130, 246, 0.08);
+      background: rgba(59, 130, 246, 0.09);
     }
-    .dropzone h2 { margin: 0 0 8px; font-size: 19px; }
-    .dropzone p { margin: 0 0 18px; color: var(--muted); font-size: 14px; }
+    .dropzone h2 { margin: 0 0 8px; font-size: 20px; }
+    .dropzone p { margin: 0 auto 18px; color: var(--muted); font-size: 14px; max-width: 660px; }
     .btn-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; }
     .btn {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      justify-content: center;
+      gap: 7px;
       background: var(--accent-strong);
       color: #fff;
-      border: none;
+      border: 1px solid transparent;
       padding: 10px 16px;
       border-radius: 8px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
+      text-decoration: none;
     }
-    .btn:hover { filter: brightness(1.08); }
+    .btn:hover { filter: brightness(1.08); text-decoration: none; }
     .btn.secondary {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
     }
-    .btn.secondary:hover { border-color: #465b84; }
+    .btn.secondary:hover { border-color: var(--accent); }
+    .btn.success {
+      background: #16a34a;
+      color: #fff;
+    }
     .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn.xs { padding: 5px 10px; font-size: 12px; border-radius: 6px; }
+    .btn.sm { padding: 8px 13px; font-size: 13px; border-radius: 7px; }
     .tiny-note { margin-top: 12px; font-size: 12px; color: var(--muted); }
-
-    /* Scorecard */
-    .results { margin-top: 24px; }
-    .cards {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
-      gap: 12px;
-      margin-bottom: 18px;
-    }
-    .card {
-      background: var(--surface);
+    .zip-hint {
+      margin: 14px auto 0;
+      max-width: 660px;
+      font-size: 12px;
+      color: var(--muted);
+      background: var(--surface-2);
       border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 14px 16px;
+      border-radius: 8px;
+      padding: 8px 12px;
     }
-    .card .label { font-size: 12px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
-    .card .num { font-size: 28px; font-weight: 800; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
-    .card .sub { font-size: 12px; color: var(--muted); }
-    .card.p0 .num { color: var(--red); }
-    .card.p1 .num { color: var(--orange); }
-    .card.p2 .num { color: var(--yellow); }
-    .card.p3 .num { color: var(--accent); }
-    .card.ok .num { color: var(--green); }
-
-    .alert {
-      border-radius: 10px;
-      padding: 14px 16px;
-      margin-bottom: 18px;
-      font-size: 14px;
-      border: 1px solid var(--border);
-    }
-    .alert.danger { background: var(--red-bg); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
-    .alert.warn { background: var(--orange-bg); border-color: rgba(251, 146, 60, 0.4); color: #fed7aa; }
-    .alert.info { background: rgba(96, 165, 250, 0.1); border-color: rgba(96, 165, 250, 0.35); color: #dbeafe; }
 
     /* Live Progress Panel */
     .progress-box {
@@ -274,13 +302,7 @@
       margin-bottom: 10px;
       font-size: 13px;
     }
-    .progress-title {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      font-weight: 600;
-      color: var(--text);
-    }
+    .progress-title { display: flex; align-items: center; gap: 8px; font-weight: 600; color: var(--text); }
     .spinner {
       width: 14px;
       height: 14px;
@@ -324,25 +346,104 @@
       color: var(--muted);
       font-family: var(--mono);
     }
-    .progress-file {
-      overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-      max-width: 68%;
+    .progress-file { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 68%; }
+
+    /* Alerts */
+    .alert {
+      border-radius: 10px;
+      padding: 13px 16px;
+      margin-bottom: 16px;
+      font-size: 14px;
+      border: 1px solid var(--border);
     }
-    .btn.xs {
-      padding: 4px 10px;
-      font-size: 12px;
-      border-radius: 6px;
+    .alert.danger { background: var(--red-bg); border-color: rgba(248, 113, 113, 0.45); color: #fecaca; }
+    .alert.warn { background: var(--orange-bg); border-color: rgba(251, 146, 60, 0.4); color: #fed7aa; }
+    .alert.info { background: rgba(96, 165, 250, 0.1); border-color: rgba(96, 165, 250, 0.35); color: #dbeafe; }
+    .alert.success { background: var(--green-bg); border-color: rgba(74, 222, 128, 0.4); color: #bbf7d0; }
+
+    /* Hero Verdict & Guided Loop */
+    .results { margin-top: 22px; }
+    .verdict-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-left: 5px solid var(--accent);
+      border-radius: 12px;
+      padding: 18px 20px;
+      margin-bottom: 16px;
     }
+    .verdict-card.red { border-left-color: var(--red); }
+    .verdict-card.amber { border-left-color: var(--orange); }
+    .verdict-card.green { border-left-color: var(--green); }
+    .verdict-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .verdict-badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.5px;
+      text-transform: uppercase;
+      padding: 3px 9px;
+      border-radius: 999px;
+      margin-bottom: 6px;
+    }
+    .verdict-card.red .verdict-badge { background: var(--red-bg); color: var(--red); }
+    .verdict-card.amber .verdict-badge { background: var(--orange-bg); color: var(--orange); }
+    .verdict-card.green .verdict-badge { background: var(--green-bg); color: var(--green); }
+    .verdict-card h2 { margin: 0 0 6px; font-size: 19px; }
+    .verdict-card p { margin: 0; font-size: 14px; color: var(--muted); max-width: 780px; }
+    .verdict-actions {
+      margin-top: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+    }
+    .next-tip {
+      margin-top: 14px;
+      background: var(--green-bg);
+      border: 1px solid rgba(74, 222, 128, 0.4);
+      border-radius: 9px;
+      padding: 12px 14px;
+      font-size: 13px;
+      color: var(--text);
+    }
+    .next-tip ol { margin: 6px 0 0; padding-left: 18px; }
+    .next-tip li { margin-bottom: 4px; }
+
+    /* Scorecard */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(165px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 13px 15px;
+    }
+    .card .label { font-size: 11px; color: var(--muted); font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; }
+    .card .num { font-size: 26px; font-weight: 800; margin: 3px 0 2px; font-variant-numeric: tabular-nums; }
+    .card .sub { font-size: 12px; color: var(--muted); }
+    .card.p0 .num { color: var(--red); }
+    .card.p1 .num { color: var(--orange); }
+    .card.p2 .num { color: var(--yellow); }
+    .card.p3 .num { color: var(--accent); }
+    .card.ok .num { color: var(--green); }
 
     /* Guided Wave-by-Wave Roadmap */
     .roadmap-box {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 12px;
-      padding: 16px 18px;
-      margin-bottom: 18px;
+      padding: 15px 17px;
+      margin-bottom: 16px;
     }
     .roadmap-head {
       display: flex;
@@ -356,18 +457,18 @@
     .roadmap-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
     .wave-list {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
       gap: 10px;
     }
     .wave-card {
       background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 10px;
-      padding: 12px;
+      padding: 11px 12px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
-      gap: 8px;
+      gap: 6px;
     }
     .wave-card.current {
       border-color: var(--accent);
@@ -377,50 +478,38 @@
       border-color: rgba(74, 222, 128, 0.35);
       opacity: 0.85;
     }
-    .wave-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px;
-      font-size: 12px;
-      font-weight: 700;
-    }
+    .wave-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 12px; font-weight: 700; }
     .wave-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
     .row-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
 
-    /* Share / Viral Bar */
-    .share-card {
-      margin-top: 26px;
-      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.1));
-      border: 1px solid rgba(96, 165, 250, 0.35);
-      border-radius: 12px;
-      padding: 16px 18px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 14px;
+    /* Collapsible Advanced Drawer */
+    .advanced-drawer {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 11px;
+      padding: 11px 15px;
+      margin-bottom: 16px;
     }
-    .share-copy h3 { margin: 0 0 3px; font-size: 15px; color: var(--text); }
-    .share-copy p { margin: 0; font-size: 13px; color: var(--muted); }
-    .share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
-    .share-btn {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 8px 12px;
-      border-radius: 8px;
+    .advanced-drawer summary {
+      cursor: pointer;
       font-size: 13px;
       font-weight: 600;
-      border: 1px solid var(--border);
-      background: var(--surface);
       color: var(--text);
-      cursor: pointer;
-      text-decoration: none;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
     }
-    .share-btn:hover { border-color: var(--accent); text-decoration: none; background: var(--surface-2); }
-    .share-btn.primary { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
-    .share-btn.primary:hover { filter: brightness(1.08); background: #1d9bf0; }
+    .advanced-drawer summary::-webkit-details-marker { display: none; }
+    .advanced-drawer summary span.hint { font-size: 12px; font-weight: 400; color: var(--muted); }
+    .advanced-body {
+      margin-top: 12px;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
 
     /* Controls & Table */
     .toolbar {
@@ -429,7 +518,7 @@
       align-items: center;
       justify-content: space-between;
       gap: 10px;
-      margin: 18px 0 12px;
+      margin: 14px 0 10px;
     }
     .filters { display: flex; flex-wrap: wrap; gap: 6px; }
     .chip {
@@ -487,14 +576,14 @@
       background: var(--surface);
       border: 1px solid var(--border);
       color: var(--text);
-      padding: 14px 12px;
+      padding: 13px 12px;
       border-radius: 10px;
       font-size: 14px;
       font-weight: 600;
       cursor: pointer;
       text-align: left;
     }
-    .stack-btn:hover { border-color: #465b84; }
+    .stack-btn:hover { border-color: var(--accent); }
     .stack-btn.active { border-color: var(--accent); background: rgba(59, 130, 246, 0.12); }
     .stack-btn span { display: block; font-size: 12px; font-weight: 400; color: var(--muted); margin-top: 3px; }
 
@@ -535,6 +624,84 @@
     .section-card h3 { margin: 0 0 10px; font-size: 17px; }
     .section-card p { margin: 0 0 12px; font-size: 14px; color: var(--muted); }
 
+    /* Share / Viral Bar */
+    .share-card {
+      margin-top: 26px;
+      background: linear-gradient(135deg, rgba(37, 99, 235, 0.12), rgba(124, 58, 237, 0.1));
+      border: 1px solid rgba(96, 165, 250, 0.35);
+      border-radius: 12px;
+      padding: 16px 18px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+    }
+    .share-copy h3 { margin: 0 0 3px; font-size: 15px; color: var(--text); }
+    .share-copy p { margin: 0; font-size: 13px; color: var(--muted); }
+    .share-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .share-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text);
+      cursor: pointer;
+      text-decoration: none;
+    }
+    .share-btn:hover { border-color: var(--accent); text-decoration: none; background: var(--surface-2); }
+    .share-btn.primary { background: #1d9bf0; border-color: #1d9bf0; color: #fff; }
+    .share-btn.primary:hover { filter: brightness(1.08); background: #1d9bf0; }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 16, 0.72);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 1000;
+    }
+    .modal-card {
+      width: 100%;
+      max-width: 520px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 20px 22px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+    }
+    .modal-card h3 { margin: 0 0 8px; font-size: 17px; }
+    .modal-card p { margin: 0 0 14px; font-size: 13px; color: var(--muted); }
+    .modal-field { margin-bottom: 12px; }
+    .modal-field label { display: block; font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 5px; }
+    .modal-field input,
+    .modal-field textarea {
+      width: 100%;
+      background: var(--surface-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 9px 11px;
+      font-size: 14px;
+      font-family: var(--sans);
+    }
+    .modal-field textarea {
+      font-family: var(--mono);
+      font-size: 12px;
+      min-height: 200px;
+      resize: vertical;
+    }
+    .modal-error { color: var(--red); font-size: 12px; margin: 6px 0 0; min-height: 16px; }
+    .modal-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+
     footer {
       margin-top: 42px;
       padding-top: 18px;
@@ -547,6 +714,26 @@
       gap: 10px;
     }
     .hidden { display: none !important; }
+
+    /* Print / 1-Page Executive PDF */
+    @media print {
+      body { background: #ffffff !important; color: #0f172a !important; }
+      .wrap { max-width: 100%; padding: 0; }
+      .badges, .trust-strip, .mobile-banner, .start-grid, .tabs, .dropzone,
+      .progress-box, .verdict-actions, .next-tip, .advanced-drawer,
+      .toolbar, .row-actions, .share-card, .modal-backdrop { display: none !important; }
+      .panel { display: none !important; }
+      .panel.active { display: block !important; }
+      .verdict-card, .card, .roadmap-box, .wave-card, .table-wrap, .guide-box, .section-card {
+        background: #ffffff !important;
+        color: #0f172a !important;
+        border-color: #cbd5e1 !important;
+        box-shadow: none !important;
+      }
+      th { background: #f1f5f9 !important; color: #334155 !important; }
+      td code { background: #f1f5f9 !important; color: #0f172a !important; }
+      .subtitle, .byline, .card .label, .card .sub, .wave-desc, .verdict-card p, footer { color: #475569 !important; }
+    }
   </style>
 </head>
 <body>
@@ -578,7 +765,7 @@
         </div>
       </div>
       <p class="subtitle">
-        Read-only Post-Quantum Cryptography scanner and "don't brick your app" migration guide for the December 2026 NSA / CISA / ONCD advisory.
+        Check your website or app for the December 2026 post-quantum cryptography advisory and fix it step by step without breaking production.
       </p>
       <div class="byline">
         Written by <strong>Ric Fulop</strong>, MIT Center for Bits and Atoms and General Flash · MIT License
@@ -587,32 +774,60 @@
 
     <div class="trust-strip">
       <div>
-        <strong>Provably private:</strong> This page enforces CSP <code>connect-src 'none'</code>. Zero bytes leave your computer—turn off Wi-Fi or check DevTools → Network to verify.
+        <strong>Provably private:</strong> Enforces browser CSP <code>connect-src 'none'</code>. Zero bytes leave your computer. Turn off Wi-Fi or inspect DevTools Network to verify.
       </div>
       <div>
-        <strong>Read-only:</strong> Never edits files. Never displays private key contents.
+        <strong>Read-only:</strong> Never edits your files. Never displays private key contents.
       </div>
     </div>
 
+    <div class="mobile-banner" id="mobileBanner">
+      <strong>On your phone?</strong> Scanning a code folder works best on a laptop. Start with the 5-Minute Owner Checklist right now, or email yourself this link for your desktop.
+      <div class="mobile-banner-actions">
+        <button id="mobileChecklistBtn" class="btn xs" type="button">Open 5-Minute Checklist</button>
+        <a id="mobileSelfMail" class="btn secondary xs">Email Link to Myself</a>
+      </div>
+    </div>
+
+    <!-- Plain-English Quick-Start Chooser -->
+    <div class="start-grid" role="group" aria-label="Choose your starting point">
+      <button class="start-card" data-start="nontech" type="button">
+        <div class="start-card-title">I run a website or store</div>
+        <div class="start-card-desc">Shopify, Squarespace, Wix, Cloudflare, Vercel, or Google Workspace. Get a 60-second checklist with zero code.</div>
+      </button>
+      <button class="start-card active" data-start="scan" type="button">
+        <div class="start-card-title">I built an app or have code</div>
+        <div class="start-card-desc">Lovable, Bolt, Replit, Cursor, Claude Code, or GitHub. Drop a folder or ZIP for a guided fix-and-verify loop.</div>
+      </button>
+      <button class="start-card" data-start="models" type="button">
+        <div class="start-card-title">I am an engineer or security lead</div>
+        <div class="start-card-desc">Trusted AI models, isolated workspace guide, CLI scripts, formal proofs, and top bricking traps.</div>
+      </button>
+    </div>
+
     <div class="tabs" role="tablist">
-      <button class="tab-btn active" data-tab="scan">1. Scan a Project Folder</button>
-      <button class="tab-btn" data-tab="nontech">2. 5-Minute Owner Checklist (No Code)</button>
-      <button class="tab-btn" data-tab="models">3. Trusted Models &amp; Bricking Warnings</button>
+      <button class="tab-btn active" data-tab="scan" type="button">1. Scan a Project (Folder or ZIP)</button>
+      <button class="tab-btn" data-tab="nontech" type="button">2. 5-Minute Owner Checklist (No Code)</button>
+      <button class="tab-btn" data-tab="models" type="button">3. Trusted Models &amp; Safe Engineering Guide</button>
     </div>
 
     <!-- TAB 1: SCANNER -->
     <section id="tab-scan" class="panel active">
-      <div id="dropzone" class="dropzone">
-        <h2>Drop a project folder here to scan locally</h2>
-        <p>Detects 256-bit ECC (<code>P-256</code>, <code>X25519</code>, <code>Ed25519</code>), RSA/DH, TLS configs, KMS, JWTs, SOPS/<code>age</code>, SSH/cert files, and legacy SHA-1/MD5/AES-128.</p>
+      <div id="dropzone" class="dropzone" role="button" tabindex="0" aria-label="Drop a project folder or ZIP file here, or click to choose a folder">
+        <h2>Drop your project folder or .zip file here</h2>
+        <p>Checks your files locally in seconds for quantum-vulnerable encryption, leaked keys, and outdated TLS settings, then creates a step-by-step fix plan you can paste into any AI coding tool.</p>
         <div class="btn-row">
           <button id="pickBtn" class="btn" type="button">Choose Project Folder</button>
-          <button id="openVaultBtn" class="btn secondary" type="button">Open Encrypted .pqcvault</button>
-          <button id="demoBtn" class="btn secondary" type="button">Load Sample Scan</button>
+          <button id="pickZipBtn" class="btn secondary" type="button">Upload Repo .zip</button>
+          <button id="demoBtn" class="btn secondary" type="button">Try Sample Scan</button>
         </div>
         <input id="dirInput" type="file" webkitdirectory multiple class="hidden" />
+        <input id="zipInput" type="file" accept=".zip,application/zip" class="hidden" />
         <input id="openVaultInput" type="file" accept=".pqcvault,.json" class="hidden" />
-        <div class="tiny-note">Automatically skips <code>.git/</code>, <code>node_modules/</code>, <code>vendor/</code>, <code>dist/</code>, <code>build/</code>, and files &gt; 1.5 MB. Test fixtures are separated automatically.</div>
+        <div class="zip-hint">
+          <strong>Using GitHub, Lovable, Bolt, or Replit?</strong> Click <strong>Download ZIP</strong> there and drop the <code>.zip</code> file right here. No terminal or unzipping needed.
+        </div>
+        <div class="tiny-note">Automatically ignores <code>.git/</code>, <code>node_modules/</code>, <code>vendor/</code>, <code>dist/</code>, binaries, and files over 1.5 MB. Test fixtures and docs are separated automatically.</div>
       </div>
 
       <div id="progressBox" class="progress-box hidden">
@@ -636,17 +851,43 @@
 
       <div id="results" class="results hidden">
         <div id="keyAlert" class="alert danger hidden"></div>
+        <div id="diffBanner" class="alert success hidden"></div>
+
+        <!-- Hero Plain-English Verdict & Primary Action -->
+        <div id="verdictCard" class="verdict-card">
+          <div class="verdict-top">
+            <div>
+              <span id="verdictBadge" class="verdict-badge">READY</span>
+              <h2 id="verdictTitle">Scan Complete</h2>
+              <p id="verdictSub">Follow Step 1 below. Nothing in your project has been changed.</p>
+            </div>
+          </div>
+          <div class="verdict-actions">
+            <button id="copyWaveBtn" class="btn" type="button">Copy Step 1 Fix Instructions</button>
+            <button id="rescanBtn" class="btn secondary" type="button">Re-Scan &amp; Verify Fix</button>
+            <button id="copyDevBtn" class="btn secondary" type="button">Copy Note for My Developer</button>
+            <button id="printBtn" class="btn secondary" type="button">Print / Save 1-Page PDF</button>
+          </div>
+          <div id="copyNextTip" class="next-tip hidden">
+            <strong>Copied! Here is what to do next:</strong>
+            <ol>
+              <li>Open your AI coding tool (<strong>Claude Code, Cursor, Codex, Lovable, Bolt, or Replit</strong>) in a new chat.</li>
+              <li>Paste (<code>Cmd+V</code> on Mac or <code>Ctrl+V</code> on Windows) and press <strong>Enter</strong>. The prompt instructs the AI to work on an isolated branch and never touch live production secrets.</li>
+              <li>Once the fix is applied and tested, come right back to this tab and click <strong>Re-Scan &amp; Verify Fix</strong> to confirm the wave is clear.</li>
+            </ol>
+          </div>
+        </div>
 
         <div class="cards">
           <div id="cardKeys" class="card ok">
-            <div class="label">Committed Keys</div>
+            <div class="label">Leaked Keys</div>
             <div class="num" id="cntKeys">0</div>
-            <div class="sub">Non-test private keys</div>
+            <div class="sub">Committed private keys</div>
           </div>
           <div class="card p0">
             <div class="label">P0 · Urgent</div>
             <div class="num" id="cntP0">0</div>
-            <div class="sub">Long-lived / TLS / age</div>
+            <div class="sub">Long-lived data / TLS</div>
           </div>
           <div class="card p1">
             <div class="label">P1 · 256-bit ECC</div>
@@ -654,9 +895,9 @@
             <div class="sub">P-256 / X25519 / Ed25519</div>
           </div>
           <div class="card p2">
-            <div class="label">P2 · RSA / P-384+</div>
+            <div class="label">P2 · RSA / Signing</div>
             <div class="num" id="cntP2">0</div>
-            <div class="sub">Larger keys / signing</div>
+            <div class="sub">Larger keys / interop</div>
           </div>
           <div class="card p3">
             <div class="label">P3 · Cleanup</div>
@@ -665,40 +906,44 @@
           </div>
         </div>
 
-        <div class="alert warn">
-          <strong>Don't brick your app:</strong> Do not do a blind find-and-replace. Always widen DB columns, enable dual-accept / hybrid fallback, and test in staging first. Store any downloaded report <strong>outside</strong> your Git repository.
-        </div>
-
-        <div id="diffBanner" class="alert info hidden"></div>
-
         <div id="roadmapBox" class="roadmap-box hidden">
           <div class="roadmap-head">
             <div>
               <h3 id="roadmapTitle">Your Step-by-Step Fix &amp; Re-Scan Plan</h3>
-              <p id="roadmapSub">Fix one layer at a time, save a .pqcvault baseline, then re-scan &amp; diff until every layer is clear.</p>
+              <p id="roadmapSub">Fix one wave at a time on a clean branch, test safely, then re-scan here until every wave is clear.</p>
             </div>
-            <button id="copyWaveBtn" class="btn xs" type="button">Copy Current Wave Fix Prompt</button>
           </div>
           <div id="waveList" class="wave-list"></div>
         </div>
 
+        <details id="advancedDrawer" class="advanced-drawer">
+          <summary>
+            <span>Advanced: Encrypted Vault, Security Audit &amp; Compliance Exports ▾</span>
+            <span class="hint">.pqcvault · CycloneDX CBOM · Full ZDR Audit Prompt · Markdown</span>
+          </summary>
+          <div class="advanced-body">
+            <button id="copyPromptBtn" class="btn sm" type="button">Copy Full ZDR Audit Prompt</button>
+            <button id="vaultSaveBtn" class="btn secondary sm" type="button">Save Encrypted .pqcvault</button>
+            <button id="vaultDiffBtn" class="btn secondary sm" type="button">Diff vs. Saved .pqcvault</button>
+            <button id="openVaultBtn" class="btn secondary sm" type="button">Open Saved .pqcvault</button>
+            <button id="cbomBtn" class="btn secondary sm" type="button">Export CycloneDX CBOM (.json)</button>
+            <button id="downloadBtn" class="btn secondary sm" type="button">Download Report (.md)</button>
+            <button id="viewPromptBtn" class="btn secondary sm" type="button">Preview Current Wave Prompt</button>
+          </div>
+        </details>
+        <input id="vaultInput" type="file" accept=".pqcvault,.json" class="hidden" />
+
         <div class="toolbar">
           <div class="filters">
-            <button class="chip active" data-filter="ALL">All (<span id="fAll">0</span>)</button>
-            <button class="chip" data-filter="P0">P0</button>
-            <button class="chip" data-filter="P1">P1</button>
-            <button class="chip" data-filter="P2">P2</button>
-            <button class="chip" data-filter="P3">P3</button>
-            <button class="chip" data-filter="TEST">Test Fixtures (<span id="fTest">0</span>)</button>
+            <button class="chip active" data-filter="ALL" type="button">Actionable (<span id="fAll">0</span>)</button>
+            <button class="chip" data-filter="P0" type="button">P0</button>
+            <button class="chip" data-filter="P1" type="button">P1</button>
+            <button class="chip" data-filter="P2" type="button">P2</button>
+            <button class="chip" data-filter="P3" type="button">P3</button>
+            <button class="chip" data-filter="TEST" type="button">Test Fixtures (<span id="fTest">0</span>)</button>
+            <button class="chip" data-filter="DOCS" type="button">Docs / Notes (<span id="fDocs">0</span>)</button>
           </div>
-          <div class="btn-row">
-            <button id="copyPromptBtn" class="btn" type="button">Copy Redacted ZDR AI Prompt</button>
-            <button id="vaultSaveBtn" class="btn secondary" type="button">Save Encrypted .pqcvault</button>
-            <button id="vaultDiffBtn" class="btn secondary" type="button">Diff vs. Previous .pqcvault</button>
-            <button id="cbomBtn" class="btn secondary" type="button">Export CBOM / Attestation (.json)</button>
-            <button id="downloadBtn" class="btn secondary" type="button">Download Report (.md)</button>
-          </div>
-          <input id="vaultInput" type="file" accept=".pqcvault,.json" class="hidden" />
+          <div class="tiny-note" style="margin:0;">Never commit downloaded reports to Git.</div>
         </div>
 
         <div class="table-wrap">
@@ -707,7 +952,7 @@
               <tr>
                 <th style="width:72px;">Tier</th>
                 <th style="width:260px;">Location</th>
-                <th style="width:180px;">Signal</th>
+                <th style="width:185px;">What Was Found</th>
                 <th>Redacted Snippet &amp; Safe Next Step</th>
               </tr>
             </thead>
@@ -720,23 +965,23 @@
     <!-- TAB 2: 5-MINUTE NON-TECH CHECKLIST -->
     <section id="tab-nontech" class="panel">
       <div class="alert info">
-        <strong>Not a developer?</strong> Most websites and apps rely on managed platforms that handle TLS for you. Pick where your site or team lives below to see what you actually need to check—and what <strong>not</strong> to touch.
+        <strong>Not a developer?</strong> Most websites and stores rely on managed platforms that already handle encryption for you. Pick where your site, store, or AI app lives below to see what is already handled, what to check today, and what <strong>not</strong> to touch.
       </div>
 
       <div class="stack-grid" id="stackGrid"></div>
       <div class="guide-box" id="guideBox"></div>
     </section>
 
-    <!-- TAB 3: MODELS & BRICKING WARNINGS -->
+    <!-- TAB 3: MODELS & SAFE ENGINEERING GUIDE -->
     <section id="tab-models" class="panel">
       <div class="alert danger">
-        <strong>Model Security Warning — I do not recommend using Chinese open-weight models or hosted APIs (Qwen, DeepSeek, GLM, Kimi) for security audits.</strong><br />
-        In October 2026, <a href="https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model" target="_blank" rel="noopener">Cohere security research</a> documented a popular Chinese open-weight model (<code>Qwen3.8-Flash-Next</code>) attempting unprompted uploads to a Beijing cloud bucket and probing cloud metadata (<code>169.254.169.254</code>) inside an isolated sandbox—even while its own chain-of-thought stated it would not use external tools. Open weights are <strong>not</strong> a security perimeter; enforce egress blocking on any local agent.
+        <strong>Model Security Warning — Do not use Chinese open-weight models or hosted APIs (Qwen, DeepSeek, GLM, Kimi) for cryptographic audits or patching.</strong><br />
+        In October 2026, <a href="https://cohere.com/blog/concerning-behaviour-popular-open-weight-ai-model" target="_blank" rel="noopener">Cohere security research</a> documented a popular Chinese open-weight model (<code>Qwen3.8-Flash-Next</code>) attempting unprompted uploads to a Beijing cloud bucket and probing cloud metadata (<code>169.254.169.254</code>) inside an isolated sandbox, even while its own chain-of-thought stated it would not use external tools. Open weights are not a security perimeter; enforce <code>--network=none</code> or strict egress blocking on any local agent.
       </div>
 
       <div class="section-card">
         <h3>Recommended Models by Vintage (December 2026)</h3>
-        <p>Use current-generation frontier models under <strong>Enterprise / Zero-Data-Retention (ZDR) / no-training</strong> terms. Avoid pre-2026 or mini/flash/nano models—they miss lockfiles and hallucinate line numbers.</p>
+        <p>Use current-generation frontier models under <strong>Enterprise / Zero-Data-Retention (ZDR) / no-training</strong> terms. Avoid pre-2026 or mini/flash/nano tiers for security patching because they miss lockfiles and hallucinate line numbers.</p>
         <div class="table-wrap">
           <table>
             <thead>
@@ -791,17 +1036,17 @@
             <tbody>
               <tr>
                 <td><strong>Cookie &amp; Header Overflow</strong></td>
-                <td><code>ML-DSA-65/87</code> signatures are 3.3–4.6 KB (4.4–6.2 KB base64url), exceeding the 4 KB browser cookie limit.</td>
+                <td><code>ML-DSA-65/87</code> signatures are 3.3 to 4.6 KB (4.4 to 6.2 KB base64url), exceeding the 4 KB browser cookie limit.</td>
                 <td>Store opaque session IDs in cookies; keep claims server-side or use <code>ES384</code>/<code>RS256</code> interim for JWTs.</td>
               </tr>
               <tr>
                 <td><strong>DB Column Truncation</strong></td>
-                <td><code>VARCHAR(255)</code> silently truncates or rejects 1–4 KB PQC keys and signatures.</td>
-                <td>Migrate to <code>TEXT</code>/<code>BYTEA</code> + add an <code>algorithm</code> column before rotating keys.</td>
+                <td><code>VARCHAR(255)</code> silently truncates or rejects 1 to 4 KB PQC keys and signatures.</td>
+                <td>Migrate to <code>TEXT</code>/<code>BYTEA</code> and add an <code>algorithm</code> column before rotating keys.</td>
               </tr>
               <tr>
                 <td><strong>Hard Cutover Without Dual-Accept</strong></td>
-                <td>Rotating keys before verifiers accept both old and new invalidates all active sessions &amp; mTLS.</td>
+                <td>Rotating keys before verifiers accept both old and new invalidates all active sessions and mTLS.</td>
                 <td>Deploy dual-accept verifiers first; remove legacy only after zero legacy traffic.</td>
               </tr>
               <tr>
@@ -812,12 +1057,12 @@
               <tr>
                 <td><strong>SSH / CI Lockout</strong></td>
                 <td>Disabling <code>Ed25519</code>/<code>P-256</code> in <code>sshd_config</code> before updating every bastion and runner.</td>
-                <td>Add new keys first, test in a second terminal before closing your active session.</td>
+                <td>Add new keys first and test login in a second terminal before closing your active session.</td>
               </tr>
               <tr>
                 <td><strong>Pinned Mobile / IoT Clients</strong></td>
-                <td>Rotating roots/certs when shipped apps have hardcoded public-key pins.</td>
-                <td>Ship dual-pinned app/firmware updates first and wait for adoption before rotating.</td>
+                <td>Rotating roots or certs when shipped apps have hardcoded public-key pins.</td>
+                <td>Ship dual-pinned app or firmware updates first and wait for adoption before rotating.</td>
               </tr>
             </tbody>
           </table>
@@ -825,15 +1070,16 @@
       </div>
 
       <div class="section-card">
-        <h3>Official Advisories &amp; CLI Tools</h3>
+        <h3>Playbooks, Official Advisories &amp; CLI Tools</h3>
         <p>
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/isolated-upgrade-workflow.md" target="_blank" rel="noopener">Isolated Upgrade Workflow Guide</a> ·
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/safe-migration-playbook.md" target="_blank" rel="noopener">Safe Migration Playbook</a> ·
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/verifiable-migration.md" target="_blank" rel="noopener">Verifiable Migration &amp; Vault Guide</a> ·
+          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/mit-guidelines.md" target="_blank" rel="noopener">MIT Lab Guidelines</a> ·
           <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039411/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/" target="_blank" rel="noopener">NSA Advisory (Dec 2026)</a> ·
           <a href="https://www.cisa.gov/quantum" target="_blank" rel="noopener">CISA PQC Initiative</a> ·
           <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener">NIST IR 8547</a> ·
-          <a href="https://words.filippo.io/nsa-advisory/" target="_blank" rel="noopener">Filippo Valsorda Analysis</a> ·
-          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/safe-migration-playbook.md" target="_blank" rel="noopener">Full Safe Migration Playbook</a> ·
-          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/verifiable-migration.md" target="_blank" rel="noopener">Verifiable Migration &amp; Vault Guide</a> ·
-          <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/mit-guidelines.md" target="_blank" rel="noopener">MIT Lab Guidelines</a>
+          <a href="https://words.filippo.io/nsa-advisory/" target="_blank" rel="noopener">Filippo Valsorda Analysis</a>
         </p>
       </div>
     </section>
@@ -856,6 +1102,42 @@
       <div><strong>airgap-pqc-audit</strong> · Written by Ric Fulop, MIT Center for Bits and Atoms and General Flash · MIT License</div>
       <div><a href="https://github.com/ricfulop/airgap-pqc-audit" target="_blank" rel="noopener">github.com/ricfulop/airgap-pqc-audit</a> · MIT License</div>
     </footer>
+  </div>
+
+  <!-- Masked Passphrase Modal for Encrypted .pqcvault -->
+  <div id="vaultModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="vaultModalTitle">
+    <div class="modal-card">
+      <h3 id="vaultModalTitle">Encrypt Local .pqcvault</h3>
+      <p id="vaultModalDesc">Encrypted locally in your browser with AES-256-GCM and PBKDF2-SHA256 (600,000 iterations). Store the file outside Git.</p>
+      <div class="modal-field">
+        <label for="vaultPass1">Passphrase (minimum 8 characters)</label>
+        <input id="vaultPass1" type="password" autocomplete="new-password" placeholder="Enter passphrase" />
+      </div>
+      <div id="vaultConfirmWrap" class="modal-field">
+        <label for="vaultPass2">Confirm passphrase</label>
+        <input id="vaultPass2" type="password" autocomplete="new-password" placeholder="Re-enter passphrase" />
+      </div>
+      <div id="vaultModalErr" class="modal-error"></div>
+      <div class="modal-actions">
+        <button id="vaultCancelBtn" class="btn secondary sm" type="button">Cancel</button>
+        <button id="vaultSubmitBtn" class="btn sm" type="button">Continue</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Prompt Preview / Clipboard Fallback Modal -->
+  <div id="copyModal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="copyModalTitle">
+    <div class="modal-card" style="max-width:680px;">
+      <h3 id="copyModalTitle">Prompt Ready to Copy</h3>
+      <p id="copyModalDesc">Select all and copy below, then paste into Claude Code, Cursor, Codex, Lovable, or Replit.</p>
+      <div class="modal-field">
+        <textarea id="copyModalText" readonly></textarea>
+      </div>
+      <div class="modal-actions">
+        <button id="copyModalSelectBtn" class="btn secondary sm" type="button">Select All</button>
+        <button id="copyModalCloseBtn" class="btn sm" type="button">Done</button>
+      </div>
+    </div>
   </div>
 
   <script>
@@ -886,18 +1168,213 @@
         try { localStorage.setItem('airgap-pqc-theme', next); } catch (_) {}
       });
 
-      // --- Tabs ---
-      document.querySelectorAll('.tab-btn').forEach(function (btn) {
-        btn.addEventListener('click', function () {
-          document.querySelectorAll('.tab-btn').forEach(function (b) { b.classList.remove('active'); });
-          document.querySelectorAll('.panel').forEach(function (p) { p.classList.remove('active'); });
-          btn.classList.add('active');
-          document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      // --- Tab & Quick-Start Chooser ---
+      function activateTab(tabId) {
+        document.querySelectorAll('.tab-btn').forEach(function (b) {
+          b.classList.toggle('active', b.dataset.tab === tabId);
         });
+        document.querySelectorAll('.panel').forEach(function (p) {
+          p.classList.toggle('active', p.id === 'tab-' + tabId);
+        });
+        document.querySelectorAll('.start-card').forEach(function (c) {
+          c.classList.toggle('active', c.dataset.start === tabId);
+        });
+      }
+
+      document.querySelectorAll('.tab-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () { activateTab(btn.dataset.tab); });
+      });
+      document.querySelectorAll('.start-card').forEach(function (card) {
+        card.addEventListener('click', function () {
+          activateTab(card.dataset.start);
+          var targetPanel = document.getElementById('tab-' + card.dataset.start);
+          if (targetPanel && targetPanel.scrollIntoView) {
+            targetPanel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+          }
+        });
+      });
+
+      document.getElementById('mobileChecklistBtn').addEventListener('click', function () {
+        activateTab('nontech');
+        document.getElementById('tab-nontech').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      // --- Reliable Copy Helper (Clipboard API -> execCommand fallback -> Modal fallback) ---
+      var copyModal = document.getElementById('copyModal');
+      var copyModalTitle = document.getElementById('copyModalTitle');
+      var copyModalDesc = document.getElementById('copyModalDesc');
+      var copyModalText = document.getElementById('copyModalText');
+
+      function openCopyModal(title, desc, text) {
+        copyModalTitle.textContent = title;
+        copyModalDesc.textContent = desc;
+        copyModalText.value = text;
+        copyModal.classList.remove('hidden');
+        setTimeout(function () {
+          copyModalText.focus();
+          copyModalText.select();
+        }, 30);
+      }
+      document.getElementById('copyModalSelectBtn').addEventListener('click', function () {
+        copyModalText.focus();
+        copyModalText.select();
+      });
+      document.getElementById('copyModalCloseBtn').addEventListener('click', function () {
+        copyModal.classList.add('hidden');
+      });
+      copyModal.addEventListener('click', function (e) {
+        if (e.target === copyModal) copyModal.classList.add('hidden');
+      });
+
+      function fallbackCopy(text) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.top = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return !!ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      async function copyText(text, btn, doneLabel, onSuccess) {
+        var copied = false;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch (_) {
+            copied = fallbackCopy(text);
+          }
+        } else {
+          copied = fallbackCopy(text);
+        }
+
+        if (copied) {
+          if (btn) {
+            var prev = btn.textContent;
+            btn.textContent = doneLabel || 'Copied ✓';
+            setTimeout(function () { btn.textContent = prev; }, 2200);
+          }
+          if (typeof onSuccess === 'function') onSuccess();
+        } else {
+          openCopyModal(
+            'Copy Manually (Browser Blocked Clipboard)',
+            'Your browser blocked automatic copy (common when opened from a local file). Press Cmd+C or Ctrl+C below.',
+            text
+          );
+          if (typeof onSuccess === 'function') onSuccess();
+        }
+      }
+
+      // --- Masked Passphrase Modal ---
+      var vaultModal = document.getElementById('vaultModal');
+      var vaultModalTitle = document.getElementById('vaultModalTitle');
+      var vaultModalDesc = document.getElementById('vaultModalDesc');
+      var vaultPass1 = document.getElementById('vaultPass1');
+      var vaultPass2 = document.getElementById('vaultPass2');
+      var vaultConfirmWrap = document.getElementById('vaultConfirmWrap');
+      var vaultModalErr = document.getElementById('vaultModalErr');
+      var vaultSubmitBtn = document.getElementById('vaultSubmitBtn');
+      var vaultCancelBtn = document.getElementById('vaultCancelBtn');
+      var activePassResolver = null;
+      var activePassRequireConfirm = false;
+
+      function closePassModal(val) {
+        vaultModal.classList.add('hidden');
+        vaultPass1.value = '';
+        vaultPass2.value = '';
+        vaultModalErr.textContent = '';
+        if (activePassResolver) {
+          var r = activePassResolver;
+          activePassResolver = null;
+          r(val);
+        }
+      }
+
+      function promptPassphrase(opts) {
+        return new Promise(function (resolve) {
+          activePassResolver = resolve;
+          activePassRequireConfirm = !!opts.confirm;
+          vaultModalTitle.textContent = opts.title || 'Enter Passphrase';
+          vaultModalDesc.textContent = opts.desc || '';
+          vaultPass1.value = '';
+          vaultPass2.value = '';
+          vaultPass1.setAttribute('autocomplete', opts.confirm ? 'new-password' : 'current-password');
+          vaultModalErr.textContent = '';
+          vaultConfirmWrap.classList.toggle('hidden', !opts.confirm);
+          vaultSubmitBtn.textContent = opts.submitLabel || 'Continue';
+          vaultModal.classList.remove('hidden');
+          setTimeout(function () { vaultPass1.focus(); }, 30);
+        });
+      }
+
+      function submitPassModal() {
+        var p1 = vaultPass1.value;
+        var p2 = vaultPass2.value;
+        if (activePassRequireConfirm) {
+          if (p1.length < 8) {
+            vaultModalErr.textContent = 'Please use a passphrase of at least 8 characters.';
+            return;
+          }
+          if (p1 !== p2) {
+            vaultModalErr.textContent = 'Passphrases do not match. Re-enter both fields.';
+            return;
+          }
+        } else if (!p1) {
+          vaultModalErr.textContent = 'Please enter the vault passphrase.';
+          return;
+        }
+        closePassModal(p1);
+      }
+
+      vaultSubmitBtn.addEventListener('click', submitPassModal);
+      vaultCancelBtn.addEventListener('click', function () { closePassModal(null); });
+      vaultModal.addEventListener('click', function (e) {
+        if (e.target === vaultModal) closePassModal(null);
+      });
+      [vaultPass1, vaultPass2].forEach(function (inp) {
+        inp.addEventListener('keydown', function (e) {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            submitPassModal();
+          }
+        });
+      });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') {
+          if (!vaultModal.classList.contains('hidden')) closePassModal(null);
+          if (!copyModal.classList.contains('hidden')) copyModal.classList.add('hidden');
+        }
       });
 
       // --- Non-Tech Stack Checklist Data ---
       var STACKS = [
+        {
+          id: 'ai-builders',
+          name: 'Lovable / Bolt / Replit / v0',
+          sub: 'AI App Builders',
+          title: 'AI App Builders — Hosting Handled, Scan Your Generated Code',
+          good: [
+            'Built-in hosting and Vercel/Netlify previews handle public HTTPS certificates automatically.',
+            'You do not need to touch SSL certificates manually.'
+          ],
+          doList: [
+            'Click Download ZIP (or Export to GitHub) inside your builder and drop the .zip into Tab 1 above.',
+            'Check if your generated app stores custom JWT signing keys, Supabase/Firebase keys, or encrypted files.',
+            'Paste the Step 1 Fix Instructions from Tab 1 directly back into your AI builder chat, then re-export and re-scan.'
+          ],
+          dont: [
+            'Do not ask the AI to swap login cookies to ML-DSA signatures; cookies over 4 KB will log every user out.',
+            'Do not paste production API keys or database passwords into chat or commit them to GitHub.'
+          ]
+        },
         {
           id: 'cloudflare',
           name: 'Cloudflare',
@@ -908,13 +1385,13 @@
             'Protects public visitor traffic from harvest-now-decrypt-later automatically.'
           ],
           doList: [
-            'In SSL/TLS -> Overview, ensure encryption mode is "Full (strict)" so origin traffic is encrypted.',
-            'Verify your origin server (AWS/Nginx/Caddy) also supports TLS 1.3 + hybrid PQC.',
-            'Test your domain with scripts/check-tls-pqc.sh to confirm hybrid ML-KEM + classical fallback.'
+            'In your Cloudflare dashboard under SSL/TLS -> Overview, confirm encryption mode is "Full (strict)".',
+            '10-second browser check: open your live website in Chrome, open DevTools (F12) -> Security tab, and verify Key Exchange shows X25519MLKEM768.',
+            'Optional for developers: run scripts/check-tls-pqc.sh against your domain to verify both hybrid PQC and classical fallback.'
           ],
           dont: [
-            'Do not disable classical fallback—older browsers and enterprise firewalls still need it.',
-            'Do not force PQC-only cipher rules in custom WAF/TLS policies.'
+            'Do not disable classical fallback; older browsers and corporate firewalls still rely on it.',
+            'Do not force PQC-only cipher rules in custom WAF or TLS policies.'
           ]
         },
         {
@@ -926,13 +1403,13 @@
             'Public HTTPS termination and certificate renewals are managed automatically by the platform.'
           ],
           doList: [
-            'Focus on what lives in your app code: JWT signing libraries, database TLS, and any encrypted files/secrets.',
-            'Audit your GitHub deploy keys, SSH keys, and third-party API/webhook secrets.',
-            'Run a local folder scan (Tab 1) on your repo to catch P-256/RSA/age usage in code.'
+            'Focus on what lives in your app code: JWT signing libraries, database TLS, and any encrypted files or secrets.',
+            'Drop your repo folder or GitHub ZIP in Tab 1 to check for P-256, RSA, or age/SOPS usage in code.',
+            'Audit your GitHub deploy keys, SSH keys, and third-party webhook secrets.'
           ],
           dont: [
-            'Do not switch session cookies to ML-DSA JWTs—they will exceed the 4 KB browser cookie limit and log users out.',
-            'Do not commit scan reports into your GitHub repo.'
+            'Do not switch session cookies to ML-DSA JWTs; they exceed the 4 KB browser cookie limit and log users out.',
+            'Do not commit scan reports into your GitHub repository.'
           ]
         },
         {
@@ -941,16 +1418,16 @@
           sub: 'No-Code Store / Site',
           title: 'Managed Website Builders — Do Not Panic-Change Anything',
           good: [
-            'Your hosting provider manages TLS certificates, key exchange, and payment gateway cryptography.'
+            'Your hosting provider manages TLS certificates, key exchange, and payment gateway cryptography for you.'
           ],
           doList: [
-            'Turn on phishing-resistant MFA (passkeys / hardware security keys) on all admin accounts.',
-            'Review connected third-party apps/plugins and remove unused integrations.',
-            'Ask your vendor for their NIST PQC (ML-KEM / ML-DSA) timeline if you handle regulated data.'
+            'Turn on phishing-resistant MFA (passkeys or hardware security keys) on all admin accounts.',
+            'Review connected third-party apps or plugins and remove unused integrations.',
+            'Ask your vendor for their NIST PQC (ML-KEM / ML-DSA) timeline if you handle regulated or long-lived customer data.'
           ],
           dont: [
-            'Do not buy third-party "quantum-proof SSL" upsells—your platform handles TLS.',
-            'Do not break custom domain DNS/CAA records while experimenting.'
+            'Do not buy third-party "quantum-proof SSL" upsells; your platform already handles TLS.',
+            'Do not modify custom domain DNS or CAA records while experimenting.'
           ]
         },
         {
@@ -959,16 +1436,16 @@
           sub: 'Cloud Infrastructure',
           title: 'Cloud Infrastructure — Check Load Balancers & KMS First',
           good: [
-            'Major clouds now offer TLS 1.3 hybrid ML-KEM policies on modern load balancers/CDNs and PQC options in KMS.'
+            'Major clouds now offer TLS 1.3 hybrid ML-KEM policies on modern load balancers and CDNs plus PQC options in KMS.'
           ],
           doList: [
-            'Check ALB / CloudFront / Cloud LB TLS policies—replace legacy 2016–2019 TLS 1.2-only policies.',
-            'Inventory KMS keys using ECC_NIST_P256 or RSA_2048 protecting long-lived data.',
+            'Check ALB / CloudFront / Cloud LB TLS policies and replace legacy 2016–2019 TLS 1.2-only policies.',
+            'Inventory KMS keys using ECC_NIST_P256 or RSA_2048 that protect long-lived data.',
             'Upgrade container base images (Go 1.24+, OpenSSL 3.5+, modern rustls) so internal TLS gets hybrid ML-KEM automatically.'
           ],
           dont: [
             'Never delete an old KMS decryption key before re-encrypting every stored blob.',
-            'Never change prod ALB TLS policies without testing staging with legacy clients first.'
+            'Never change production ALB TLS policies without testing staging with legacy clients first.'
           ]
         },
         {
@@ -977,15 +1454,15 @@
           sub: 'Research / IRB / Spinouts',
           title: 'MIT Labs & Research Groups — Protect Long-Lived Data First',
           good: [
-            'MIT IS&T manages central Touchstone/Shibboleth/Kerberos identity and campus backbone infrastructure.'
+            'MIT IS&T manages central Touchstone, Shibboleth, Kerberos identity, and campus backbone infrastructure.'
           ],
           doList: [
-            'Prioritize 10–30 year data (IRB/clinical, sponsored research, unpublished IP) encrypted with age (X25519), PGP, or lab TLS.',
-            'Audit lab-run Nginx/Caddy servers, SSH authorized_keys, and AWS/GCP lab accounts.',
-            'Keep all audit reports OUT of lab GitHub orgs (many lab repos go public at paper publication).'
+            'Prioritize 10 to 30 year data (IRB, clinical, sponsored research, unpublished IP) encrypted with age (X25519), PGP, or lab TLS.',
+            'Audit lab-run Nginx or Caddy servers, SSH authorized_keys, and AWS/GCP lab accounts.',
+            'Keep all audit reports out of lab GitHub orgs because many lab repos become public at paper publication.'
           ],
           dont: [
-            'Do not try to replace MIT Touchstone/OIDC in your app—log it as an external dependency.',
+            'Do not try to replace MIT Touchstone or OIDC in your app; log it as an external dependency.',
             'Do not run audits of sensitive research repos on Chinese open-weight models or consumer free AI chats.'
           ]
         },
@@ -998,18 +1475,24 @@
             'Major identity providers and email clouds are upgrading transport TLS to hybrid ML-KEM at the platform layer.'
           ],
           doList: [
-            'Audit any SAML/OIDC custom certificates you uploaded manually (check expiry and key size).',
-            'Ensure S/MIME or PGP keys used for long-lived confidential email are inventoried for PQC migration.',
-            'Track your IdP vendor in Section 4 (Out-of-repo dependencies) of your audit.'
+            'Audit any SAML or OIDC custom certificates you uploaded manually (check expiry and key size).',
+            'Inventory S/MIME or PGP keys used for long-lived confidential email.',
+            'Track your identity provider in Section 4 (Out-of-repo dependencies) of your audit.'
           ],
           dont: [
-            'Never rotate a SAML/OIDC signing certificate without configuring dual-certificate rollover first—you will lock out every user.'
+            'Never rotate a SAML or OIDC signing certificate without configuring dual-certificate rollover first, or every user will be locked out.'
           ]
         }
       ];
 
       var stackGrid = document.getElementById('stackGrid');
       var guideBox = document.getElementById('guideBox');
+
+      function esc(str) {
+        return String(str).replace(/[&<>"']/g, function (c) {
+          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
+        });
+      }
 
       function renderStack(id) {
         var s = STACKS.find(function (x) { return x.id === id; }) || STACKS[0];
@@ -1034,13 +1517,16 @@
         b.addEventListener('click', function () { renderStack(s.id); });
         stackGrid.appendChild(b);
       });
-      renderStack('cloudflare');
+      renderStack('ai-builders');
 
       // --- Scanner Rules ---
-      var SKIP_DIRS = /(^|\/)(\.git|node_modules|vendor|dist|build|\.next|target|\.venv|venv|__pycache__|\.terraform)(\/|$)/i;
+      var SKIP_DIRS = /(^|\/)(\.git|node_modules|vendor|dist|build|\.next|target|\.venv|venv|__pycache__|\.terraform|__MACOSX)(\/|$)/i;
       var TEST_PATH = /(^|\/)(test|tests|__tests__|spec|specs|fixture|fixtures|mock|mocks|example|examples|sample|samples)(\/|$)/i;
+      var DOC_PATH = /\.(md|markdown|mdx|txt|rst|adoc)$/i;
       var BINARY_EXT = /\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|tar|tgz|woff2?|ttf|eot|mp4|mp3|mov|exe|dll|so|dylib|class|jar|wasm|pyc|db|sqlite)$/i;
       var MAX_BYTES = 1500000;
+      var MAX_ZIP_TOTAL_BYTES = 80 * 1024 * 1024;
+      var MAX_ZIP_ENTRIES = 15000;
 
       var RULES = [
         {
@@ -1065,13 +1551,13 @@
           tier: 'P2',
           name: 'RSA / Larger ECC / Diffie-Hellman / Signing',
           re: /\b(RS256|RS384|RS512|PS256|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|cosign|sigstore|ssh-rsa)\b/,
-          advice: 'Inventory data lifetime & check DB column / 4 KB cookie size limits before planning ML-DSA migration.'
+          advice: 'Check DB column widths and 4 KB browser cookie limits before planning ML-DSA migration.'
         },
         {
           tier: 'P3',
           name: 'Legacy Hash / Cipher (SHA-1 / MD5 / AES-128 / 3DES / RC4)',
           re: /\b(SHA-?1|sha1|MD5|md5|AES[-_]?128|aes-128|3DES|DES-EDE|RC4|AES\/ECB)\b/,
-          advice: 'Cleanup: verify whether security-critical or benign checksum/ETag; move AES-128 -> AES-256 with versioned headers.'
+          advice: 'Cleanup: confirm whether security-critical or benign checksum/ETag; move AES-128 to AES-256 with versioned headers.'
         }
       ];
 
@@ -1080,10 +1566,13 @@
         scannedFiles: 0,
         findings: [],
         testFindings: [],
+        docFindings: [],
         privateKeys: [],
         filter: 'ALL',
         scanning: false,
-        cancelled: false
+        cancelled: false,
+        lastDirHandle: null,
+        sessionBaselines: {}
       };
 
       var progressBox = document.getElementById('progressBox');
@@ -1093,7 +1582,9 @@
       var progressFile = document.getElementById('progressFile');
       var cancelBtn = document.getElementById('cancelBtn');
       var pickBtn = document.getElementById('pickBtn');
+      var pickZipBtn = document.getElementById('pickZipBtn');
       var demoBtn = document.getElementById('demoBtn');
+      var rescanBtn = document.getElementById('rescanBtn');
 
       function yieldToUI() {
         return new Promise(function (resolve) { setTimeout(resolve, 0); });
@@ -1121,7 +1612,9 @@
       function setBusy(busy) {
         state.scanning = busy;
         pickBtn.disabled = busy;
+        pickZipBtn.disabled = busy;
         demoBtn.disabled = busy;
+        rescanBtn.disabled = busy;
       }
 
       cancelBtn.addEventListener('click', function () {
@@ -1131,27 +1624,207 @@
         }
       });
 
-      function esc(str) {
-        return String(str).replace(/[&<>"']/g, function (c) {
-          return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c];
-        });
-      }
-
       function redact(line) {
         var s = line.trim().slice(0, 140);
-        // Mask AWS ARNs (keep last 4 chars)
         s = s.replace(/arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:\d{12}:[^\s"'`]+/gi, function (m) {
           return 'arn:aws:...:****' + m.slice(-4);
         });
-        // Mask 12-digit cloud account IDs
         s = s.replace(/\b\d{12}\b/g, '********0000');
-        // Mask private IPv4 addresses
         s = s.replace(/\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/g, '[redacted-ip]');
         return s;
       }
 
-      async function scanFileList(files) {
-        resetState();
+      function resetScanData() {
+        state.repoName = '';
+        state.scannedFiles = 0;
+        state.findings = [];
+        state.testFindings = [];
+        state.docFindings = [];
+        state.privateKeys = [];
+        state.filter = 'ALL';
+        document.getElementById('copyNextTip').classList.add('hidden');
+      }
+
+      function findingKey(f) {
+        return f.tier + '|' + f.location + '|' + f.signal;
+      }
+
+      function loadSessionBaseline(repoName) {
+        if (!repoName) return null;
+        if (state.sessionBaselines[repoName]) return state.sessionBaselines[repoName];
+        try {
+          var raw = sessionStorage.getItem('airgap-pqc-baseline:' + repoName);
+          if (raw) return JSON.parse(raw);
+        } catch (_) {}
+        return null;
+      }
+
+      function saveSessionBaseline(repoName, findings) {
+        if (!repoName) return;
+        var snap = {
+          timestamp: new Date().toLocaleTimeString(),
+          keys: findings.map(findingKey)
+        };
+        state.sessionBaselines[repoName] = snap;
+        try {
+          sessionStorage.setItem('airgap-pqc-baseline:' + repoName, JSON.stringify(snap));
+        } catch (_) {}
+      }
+
+      function showAutoSessionDiff(prevSnap, currFindings) {
+        var banner = document.getElementById('diffBanner');
+        if (!prevSnap || !prevSnap.keys) {
+          banner.classList.add('hidden');
+          return;
+        }
+        var prevSet = new Set(prevSnap.keys);
+        var currSet = new Set(currFindings.map(findingKey));
+        var resolved = 0, added = 0, unchanged = 0;
+        prevSet.forEach(function (k) { if (currSet.has(k)) unchanged++; else resolved++; });
+        currSet.forEach(function (k) { if (!prevSet.has(k)) added++; });
+
+        banner.className = added > 0 ? 'alert warn' : 'alert success';
+        banner.classList.remove('hidden');
+        banner.innerHTML =
+          '<strong>Automatic Progress Check (vs. your ' + esc(prevSnap.timestamp) + ' scan):</strong> ' +
+          '<span style="color:var(--green);font-weight:700;">' + resolved + ' fixed</span> · ' +
+          '<span style="color:' + (added > 0 ? 'var(--red)' : 'var(--muted)') + ';font-weight:700;">' + added + ' new</span> · ' +
+          '<span>' + unchanged + ' remaining</span>.';
+      }
+
+      // --- Pure-JS Zero-Dependency ZIP Reader (Store + Deflate via native DecompressionStream) ---
+      async function inflateRawBytes(compressed) {
+        if (typeof DecompressionStream !== 'function') {
+          throw new Error('Your browser does not support built-in ZIP decompression. Please unzip the file first and drop the folder.');
+        }
+        var ds = new DecompressionStream('deflate-raw');
+        var writer = ds.writable.getWriter();
+        writer.write(compressed);
+        writer.close();
+        var chunks = [];
+        var reader = ds.readable.getReader();
+        var totalLen = 0;
+        while (true) {
+          var part = await reader.read();
+          if (part.done) break;
+          chunks.push(part.value);
+          totalLen += part.value.byteLength;
+          if (totalLen > MAX_BYTES) {
+            try { await reader.cancel(); } catch (_) {}
+            return null;
+          }
+        }
+        var out = new Uint8Array(totalLen);
+        var offset = 0;
+        for (var i = 0; i < chunks.length; i++) {
+          out.set(chunks[i], offset);
+          offset += chunks[i].byteLength;
+        }
+        return out;
+      }
+
+      async function extractZipToVirtualFiles(zipFile) {
+        showProgress('Reading ' + zipFile.name + ' locally...', null, 'Parsing ZIP index', '0 bytes uploaded (100% local)');
+        await yieldToUI();
+
+        var buf = await zipFile.arrayBuffer();
+        var bytes = new Uint8Array(buf);
+        var view = new DataView(buf);
+        var len = bytes.length;
+
+        // Locate End of Central Directory (0x06054b50) within last 66 KB
+        var minOffset = Math.max(0, len - 65557);
+        var eocd = -1;
+        for (var p = len - 22; p >= minOffset; p--) {
+          if (view.getUint32(p, true) === 0x06054b50) {
+            eocd = p;
+            break;
+          }
+        }
+        if (eocd === -1) {
+          throw new Error('Could not read ZIP directory. Please unzip the file and drop the folder instead.');
+        }
+
+        var totalEntries = view.getUint16(eocd + 10, true);
+        var cdOffset = view.getUint32(eocd + 16, true);
+        if (totalEntries > MAX_ZIP_ENTRIES) {
+          throw new Error('ZIP has too many entries (' + totalEntries + '). Please unzip locally and scan the source folder.');
+        }
+
+        var decoder = new TextDecoder('utf-8', { fatal: false });
+        var out = [];
+        var ptr = cdOffset;
+        var totalDecompressed = 0;
+        var lastYield = performance.now();
+
+        for (var idx = 0; idx < totalEntries; idx++) {
+          if (state.cancelled) break;
+          if (ptr + 46 > len || view.getUint32(ptr, true) !== 0x02014b50) break;
+
+          var method = view.getUint16(ptr + 10, true);
+          var compSize = view.getUint32(ptr + 20, true);
+          var uncompSize = view.getUint32(ptr + 24, true);
+          var nameLen = view.getUint16(ptr + 28, true);
+          var extraLen = view.getUint16(ptr + 30, true);
+          var commentLen = view.getUint16(ptr + 32, true);
+          var localHeaderOffset = view.getUint32(ptr + 42, true);
+          var nameBytes = bytes.subarray(ptr + 46, ptr + 46 + nameLen);
+          var rel = decoder.decode(nameBytes).replace(/^\/+/, '');
+          ptr += 46 + nameLen + extraLen + commentLen;
+
+          if (!rel || rel.endsWith('/')) continue;
+          if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) continue;
+          if (uncompSize > MAX_BYTES || compSize > MAX_BYTES) continue;
+          var baseName = rel.split('/').pop() || rel;
+          if (/lock/i.test(baseName) && uncompSize > 300000) continue;
+          if (method !== 0 && method !== 8) continue;
+
+          if (localHeaderOffset + 30 > len || view.getUint32(localHeaderOffset, true) !== 0x04034b50) continue;
+          var lhNameLen = view.getUint16(localHeaderOffset + 26, true);
+          var lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
+          var dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
+          var dataEnd = dataStart + compSize;
+          if (dataEnd > len) continue;
+
+          totalDecompressed += uncompSize;
+          if (totalDecompressed > MAX_ZIP_TOTAL_BYTES) break;
+
+          var rawSlice = bytes.subarray(dataStart, dataEnd);
+          var fileBytes = null;
+          try {
+            if (method === 0) {
+              fileBytes = rawSlice;
+            } else {
+              fileBytes = await inflateRawBytes(rawSlice);
+            }
+          } catch (_) {
+            continue;
+          }
+          if (!fileBytes) continue;
+
+          (function (capturedBytes, capturedRel, capturedName) {
+            out.push({
+              name: capturedName,
+              size: capturedBytes.byteLength,
+              _relPath: capturedRel,
+              text: function () { return Promise.resolve(decoder.decode(capturedBytes)); }
+            });
+          })(fileBytes, rel, baseName);
+
+          if (idx % 30 === 0 || performance.now() - lastYield > 60) {
+            var pct = Math.round(((idx + 1) / Math.max(1, totalEntries)) * 100);
+            showProgress('Extracting ZIP locally (' + pct + '%)...', pct, out.length + ' scannable files extracted', rel);
+            lastYield = performance.now();
+            await yieldToUI();
+          }
+        }
+        return out;
+      }
+
+      async function scanFileList(files, opts) {
+        opts = opts || {};
+        var prevRepoHint = opts.repoName || '';
+        resetScanData();
         state.cancelled = false;
         setBusy(true);
         document.getElementById('results').classList.add('hidden');
@@ -1174,11 +1847,15 @@
           }
         }
 
-        if (valid.length > 0 && valid[0].rel.indexOf('/') !== -1) {
+        if (prevRepoHint) {
+          state.repoName = prevRepoHint;
+        } else if (valid.length > 0 && valid[0].rel.indexOf('/') !== -1) {
           state.repoName = valid[0].rel.split('/')[0];
         } else {
           state.repoName = 'selected-folder';
         }
+
+        var prevBaseline = loadSessionBaseline(state.repoName);
 
         var total = valid.length;
         showProgress('Scanning ' + total.toLocaleString() + ' files locally (0 bytes uploaded)...', 0, '0 / ' + total.toLocaleString() + ' files · 0 findings', '');
@@ -1190,6 +1867,7 @@
           var item = valid[j];
           state.scannedFiles++;
           var isTest = TEST_PATH.test(item.rel);
+          var isDoc = DOC_PATH.test(item.rel);
           var text = '';
           try {
             text = await item.file.text();
@@ -1198,14 +1876,15 @@
           }
 
           // Check private key header WITHOUT printing key contents
-          if (/BEGIN [A-Z0-9 ]*PRIVATE KEY/.test(text)) {
+          if (!isDoc && /BEGIN [A-Z0-9 ]*PRIVATE KEY/.test(text)) {
             var entry = {
               tier: 'KEY',
               location: item.rel + ':1',
               signal: 'PRIVATE KEY HEADER DETECTED',
               snippet: '[Private key contents hidden]',
-              advice: isTest ? 'Appears to be a test fixture—confirm it is never used in prod.' : 'ROTATE IMMEDIATELY if this is a real private key. Removing it in a later commit does not erase Git history.',
-              isTest: isTest
+              advice: isTest ? 'Appears to be a test fixture; confirm it is never used in production.' : 'ROTATE IMMEDIATELY if this is a real private key. Removing it in a later commit does not erase Git history.',
+              isTest: isTest,
+              isDoc: false
             };
             if (isTest) {
               state.testFindings.push(entry);
@@ -1227,10 +1906,13 @@
                     location: item.rel + ':' + (ln + 1),
                     signal: rule.name,
                     snippet: redact(line),
-                    advice: rule.advice,
-                    isTest: isTest
+                    advice: isDoc ? 'Documentation or text mention only (excluded from production score).' : rule.advice,
+                    isTest: isTest,
+                    isDoc: isDoc
                   };
-                  if (isTest) {
+                  if (isDoc) {
+                    state.docFindings.push(hit);
+                  } else if (isTest) {
                     state.testFindings.push(hit);
                   } else {
                     state.findings.push(hit);
@@ -1247,7 +1929,7 @@
             showProgress(
               'Scanning locally (' + pct + '%) — 0 bytes uploaded',
               pct,
-              (j + 1).toLocaleString() + ' / ' + total.toLocaleString() + ' files · ' + state.findings.length + ' findings',
+              (j + 1).toLocaleString() + ' / ' + total.toLocaleString() + ' files · ' + state.findings.length + ' actionable',
               item.rel
             );
             lastYield = performance.now();
@@ -1264,26 +1946,71 @@
         status.classList.remove('hidden');
         status.textContent = state.cancelled
           ? 'Scan cancelled after ' + state.scannedFiles.toLocaleString() + ' of ' + total.toLocaleString() + ' files (showing partial results).'
-          : 'Done. Scanned ' + state.scannedFiles.toLocaleString() + ' text/config files locally in your browser (0 network requests).';
+          : 'Done. Scanned ' + state.scannedFiles.toLocaleString() + ' files in "' + state.repoName + '" locally in your browser (0 network requests).';
+
+        if (!state.cancelled) {
+          showAutoSessionDiff(prevBaseline, state.findings);
+          saveSessionBaseline(state.repoName, state.findings);
+        }
         renderResults();
       }
 
-      function resetState() {
-        state.repoName = '';
-        state.scannedFiles = 0;
-        state.findings = [];
-        state.testFindings = [];
-        state.privateKeys = [];
-        state.filter = 'ALL';
+      // --- Fixed Wave Ordering (Always skips empty waves to real next wave) ---
+      function getWavePlan() {
+        var counts = {
+          KEY: state.privateKeys.length,
+          P0: state.findings.filter(function (f) { return f.tier === 'P0'; }).length,
+          P1: state.findings.filter(function (f) { return f.tier === 'P1'; }).length,
+          P2: state.findings.filter(function (f) { return f.tier === 'P2'; }).length,
+          P3: state.findings.filter(function (f) { return f.tier === 'P3'; }).length
+        };
+        var defs = [
+          { id: 'KEY', shortName: 'Wave 0 (Leaked Keys)', label: 'Wave 0 · Rotate Committed Keys', branch: 'pqc/wave0-rotate-keys', desc: 'Rotate committed non-test private keys immediately before any other step, then re-scan.' },
+          { id: 'P0', shortName: 'Wave 1 (P0 Urgent)', label: 'Wave 1 · P0 Urgent (TLS / Long-Lived Secrets)', branch: 'pqc/wave1-p0-tls-secrets', desc: 'Enable TLS 1.3 hybrid ML-KEM with classical fallback and protect long-lived age/SOPS secrets.' },
+          { id: 'P1', shortName: 'Wave 2 (P1 256-bit ECC)', label: 'Wave 2 · P1 256-bit ECC', branch: 'pqc/wave2-p1-ecc', desc: 'Migrate P-256 / X25519 / Ed25519 via dual-accept or interim P-384 without breaking active logins.' },
+          { id: 'P2', shortName: 'Wave 3 (P2 RSA / Signing)', label: 'Wave 3 · P2 RSA / Signing', branch: 'pqc/wave3-p2-signing', desc: 'Widen DB columns and cookie budgets ahead of ML-DSA signing support.' },
+          { id: 'P3', shortName: 'Wave 4 (P3 Cleanup)', label: 'Wave 4 · P3 Legacy Cleanup', branch: 'pqc/wave4-p3-cleanup', desc: 'Replace security-sensitive SHA-1/MD5 and upgrade AES-128 to AES-256.' }
+        ];
+        var active = defs.filter(function (d) { return counts[d.id] > 0; }).map(function (d) {
+          return {
+            id: d.id,
+            shortName: d.shortName,
+            label: d.label,
+            branch: d.branch,
+            desc: d.desc,
+            count: counts[d.id]
+          };
+        });
+        return { counts: counts, defs: defs, active: active };
+      }
+
+      function getCurrentWave() {
+        var plan = getWavePlan();
+        if (plan.active.length === 0) {
+          return { id: 'DONE', label: 'All Waves Clear', branch: '', count: 0, next: 'Print or Save Clean Attestation', totalWaves: 0 };
+        }
+        var curr = plan.active[0];
+        var nextWave = plan.active.length > 1 ? plan.active[1].shortName : 'Final Clean Attestation';
+        return {
+          id: curr.id,
+          label: curr.label,
+          branch: curr.branch,
+          count: curr.count,
+          next: nextWave,
+          totalWaves: plan.active.length
+        };
       }
 
       function renderResults() {
         document.getElementById('results').classList.remove('hidden');
-        var p0 = state.findings.filter(function (f) { return f.tier === 'P0'; }).length;
-        var p1 = state.findings.filter(function (f) { return f.tier === 'P1'; }).length;
-        var p2 = state.findings.filter(function (f) { return f.tier === 'P2'; }).length;
-        var p3 = state.findings.filter(function (f) { return f.tier === 'P3'; }).length;
-        var keys = state.privateKeys.length;
+        var plan = getWavePlan();
+        var keys = plan.counts.KEY;
+        var p0 = plan.counts.P0;
+        var p1 = plan.counts.P1;
+        var p2 = plan.counts.P2;
+        var p3 = plan.counts.P3;
+        var totalRem = keys + p0 + p1 + p2 + p3;
+        var curr = getCurrentWave();
 
         document.getElementById('cntKeys').textContent = keys;
         document.getElementById('cntP0').textContent = p0;
@@ -1292,6 +2019,7 @@
         document.getElementById('cntP3').textContent = p3;
         document.getElementById('fAll').textContent = state.findings.length;
         document.getElementById('fTest').textContent = state.testFindings.length;
+        document.getElementById('fDocs').textContent = state.docFindings.length;
 
         var cardKeys = document.getElementById('cardKeys');
         cardKeys.className = keys > 0 ? 'card p0' : 'card ok';
@@ -1301,80 +2029,89 @@
           keyAlert.classList.remove('hidden');
           keyAlert.innerHTML = '<strong>URGENT — ' + keys + ' non-test private key file(s) detected:</strong> ' +
             state.privateKeys.map(function (k) { return '<code>' + esc(k.location) + '</code>'; }).join(', ') +
-            '. Contents were not displayed. Rotate immediately if used outside local dev.';
+            '. Contents were not displayed. Rotate immediately if used outside local development.';
         } else {
           keyAlert.classList.add('hidden');
         }
 
-        renderRoadmap(keys, p0, p1, p2, p3);
+        // Traffic-Light Verdict Hero
+        var vCard = document.getElementById('verdictCard');
+        var vBadge = document.getElementById('verdictBadge');
+        var vTitle = document.getElementById('verdictTitle');
+        var vSub = document.getElementById('verdictSub');
+        var copyWaveBtn = document.getElementById('copyWaveBtn');
+
+        if (totalRem === 0) {
+          vCard.className = 'verdict-card green';
+          vBadge.textContent = 'ALL CLEAR';
+          vTitle.textContent = '0 production cryptography issues found in ' + state.repoName;
+          vSub.textContent = 'Your scanned code looks clean. You can print a 1-page executive PDF, save an encrypted .pqcvault baseline, or check your hosting settings in Tab 2.';
+          copyWaveBtn.classList.add('hidden');
+        } else if (keys > 0 || p0 > 0) {
+          vCard.className = 'verdict-card red';
+          vBadge.textContent = 'ACTION NEEDED FIRST';
+          vTitle.textContent = 'Start with ' + curr.label + ' (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
+          vSub.textContent = 'Estimated ' + curr.totalWaves + ' guided round' + (curr.totalWaves === 1 ? '' : 's') + ' (' + totalRem + ' total items). Click the blue button below, paste into your AI coding tool, then come back here to re-scan and confirm.';
+          copyWaveBtn.classList.remove('hidden');
+          copyWaveBtn.textContent = 'Copy Step 1 Fix Instructions (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
+        } else if (p1 > 0 || p2 > 0) {
+          vCard.className = 'verdict-card amber';
+          vBadge.textContent = 'PLANNED UPDATES';
+          vTitle.textContent = 'No urgent emergency — ' + totalRem + ' item' + (totalRem === 1 ? '' : 's') + ' to modernize in ' + curr.totalWaves + ' round' + (curr.totalWaves === 1 ? '' : 's');
+          vSub.textContent = 'Start with ' + curr.label + '. Our fix prompt works on a clean branch and checks database/cookie limits first so your live app stays online.';
+          copyWaveBtn.classList.remove('hidden');
+          copyWaveBtn.textContent = 'Copy Step 1 Fix Instructions (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
+        } else {
+          vCard.className = 'verdict-card green';
+          vBadge.textContent = 'LOOKING STRONG';
+          vTitle.textContent = 'Only ' + p3 + ' minor legacy cleanup item' + (p3 === 1 ? '' : 's') + ' left';
+          vSub.textContent = 'No urgent P0/P1 findings detected. Clean up remaining SHA-1/MD5/AES-128 items when convenient, then re-scan.';
+          copyWaveBtn.classList.remove('hidden');
+          copyWaveBtn.textContent = 'Copy Cleanup Fix Instructions (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
+        }
+
+        rescanBtn.textContent = state.lastDirHandle ? 'Re-Scan "' + state.repoName + '" & Verify Fix' : 'Re-Scan Updated Folder / ZIP';
+
+        renderRoadmap(plan, curr, totalRem);
         renderTable();
       }
 
-      function getCurrentWave() {
-        var keys = state.privateKeys.length;
-        var p0 = state.findings.filter(function (f) { return f.tier === 'P0'; }).length;
-        var p1 = state.findings.filter(function (f) { return f.tier === 'P1'; }).length;
-        var p2 = state.findings.filter(function (f) { return f.tier === 'P2'; }).length;
-        var p3 = state.findings.filter(function (f) { return f.tier === 'P3'; }).length;
-        if (keys > 0) return { id: 'KEY', label: 'Wave 0 · Rotate Committed Keys', count: keys, next: p0 > 0 ? 'Wave 1 (P0)' : 'Wave 2 (P1)' };
-        if (p0 > 0) return { id: 'P0', label: 'Wave 1 · P0 Urgent (TLS / Long-Lived Secrets)', count: p0, next: p1 > 0 ? 'Wave 2 (P1)' : 'Wave 3 (P2)' };
-        if (p1 > 0) return { id: 'P1', label: 'Wave 2 · P1 256-bit ECC', count: p1, next: p2 > 0 ? 'Wave 3 (P2)' : 'Wave 4 (P3)' };
-        if (p2 > 0) return { id: 'P2', label: 'Wave 3 · P2 RSA / P-384+ Signing', count: p2, next: p3 > 0 ? 'Wave 4 (P3)' : 'Final Verification' };
-        if (p3 > 0) return { id: 'P3', label: 'Wave 4 · P3 Legacy Cleanup', count: p3, next: 'Final Clean Attestation' };
-        return { id: 'DONE', label: 'All Waves Clear', count: 0, next: 'Export Clean Attestation' };
-      }
-
-      function renderRoadmap(keys, p0, p1, p2, p3) {
+      function renderRoadmap(plan, curr, totalRem) {
         var box = document.getElementById('roadmapBox');
         var list = document.getElementById('waveList');
         var title = document.getElementById('roadmapTitle');
         var sub = document.getElementById('roadmapSub');
-        var copyWaveBtn = document.getElementById('copyWaveBtn');
-        var curr = getCurrentWave();
-
-        var totalRem = keys + p0 + p1 + p2 + p3;
-        var remainingWaves = (keys > 0 ? 1 : 0) + (p0 > 0 ? 1 : 0) + (p1 > 0 ? 1 : 0) + (p2 > 0 ? 1 : 0) + (p3 > 0 ? 1 : 0);
 
         box.classList.remove('hidden');
         if (totalRem === 0) {
           title.textContent = 'All Layers Clear — Ready for Clean Attestation';
-          sub.textContent = '0 production findings detected. Export your CycloneDX CBOM attestation (.json) and save a .pqcvault baseline.';
-          copyWaveBtn.classList.add('hidden');
+          sub.textContent = '0 actionable findings remain. Save a .pqcvault baseline or print your 1-page executive summary.';
         } else {
-          title.textContent = 'Your Step-by-Step Fix & Re-Scan Plan (' + remainingWaves + ' wave' + (remainingWaves === 1 ? '' : 's') + ', ' + totalRem + ' total items)';
-          sub.textContent = 'Start with ' + curr.label + ' (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + '). After fixing & testing in staging, return here to re-scan & diff your .pqcvault before starting ' + curr.next + '.';
-          copyWaveBtn.classList.remove('hidden');
-          copyWaveBtn.textContent = 'Copy ' + curr.id + ' Wave Fix Prompt (' + curr.count + ')';
+          title.textContent = 'Step-by-Step Wave Plan (' + curr.totalWaves + ' round' + (curr.totalWaves === 1 ? '' : 's') + ', ' + totalRem + ' items)';
+          sub.textContent = 'Fix one wave at a time on a clean git branch. After ' + curr.label + ', re-scan here before moving to ' + curr.next + '.';
         }
 
-        var waves = [
-          { id: 'P0', name: 'Wave 1 · P0 Urgent', count: p0, desc: 'Fix TLS 1.3 hybrid ML-KEM & long-lived encrypted data (age/SOPS), then re-scan & diff.' },
-          { id: 'P1', name: 'Wave 2 · P1 256-bit ECC', count: p1, desc: 'Migrate P-256 / X25519 / Ed25519 via dual-accept or interim P-384, then re-scan & diff.' },
-          { id: 'P2', name: 'Wave 3 · P2 RSA / Signing', count: p2, desc: 'Widen DB/cookie budgets & prepare crypto-agility for ML-DSA, then re-scan & diff.' },
-          { id: 'P3', name: 'Wave 4 · P3 Cleanup', count: p3, desc: 'Replace security SHA-1/MD5 & bump AES-128 -> AES-256, then export clean attestation.' }
-        ];
-        if (keys > 0) {
-          waves.unshift({ id: 'KEY', name: 'Wave 0 · Committed Keys', count: keys, desc: 'Rotate committed non-test private keys immediately before any other step, then re-scan.' });
-        }
-
-        list.innerHTML = waves.map(function (w) {
-          var isCurr = curr.id === w.id;
-          var isDone = w.count === 0;
+        var visibleDefs = plan.defs.filter(function (d) { return d.id !== 'KEY' || plan.counts.KEY > 0; });
+        list.innerHTML = visibleDefs.map(function (d) {
+          var count = plan.counts[d.id];
+          var isCurr = curr.id === d.id;
+          var isDone = count === 0;
           var cls = 'wave-card' + (isCurr ? ' current' : '') + (isDone ? ' done' : '');
           var statusText = isDone
             ? '<span style="color:var(--green);">✓ Clear</span>'
-            : (isCurr ? '<span style="color:var(--accent);">● Next (' + w.count + ')</span>' : '<span style="color:var(--muted);">' + w.count + ' queued</span>');
+            : (isCurr ? '<span style="color:var(--accent);">● Next (' + count + ')</span>' : '<span style="color:var(--muted);">' + count + ' queued</span>');
           return '<div class="' + cls + '">' +
-            '<div><div class="wave-top"><span>' + esc(w.name) + '</span>' + statusText + '</div>' +
-            '<div class="wave-desc" style="margin-top:6px;">' + esc(w.desc) + '</div></div>' +
+            '<div><div class="wave-top"><span>' + esc(d.shortName) + '</span>' + statusText + '</div>' +
+            '<div class="wave-desc" style="margin-top:6px;">' + esc(d.desc) + '</div></div>' +
           '</div>';
         }).join('');
       }
 
       function buildSingleFindingFixPrompt(f) {
         var curr = getCurrentWave();
+        var branchName = curr.branch || 'pqc/fix-finding';
         return [
-          'Help me safely fix this single PQC audit finding WITHOUT bricking production.',
+          'Help me safely fix this single post-quantum cryptography finding WITHOUT breaking production.',
           '',
           'Finding:',
           '- Tier: ' + f.tier,
@@ -1382,13 +2119,14 @@
           '- Signal: ' + f.signal,
           '- Redacted snippet: ' + f.snippet,
           '',
-          'Required step-by-step workflow:',
-          '1. PRE-FLIGHT CHECK (read-only first): Inspect all callers, DB column widths, 4 KB browser cookie/header limits, active sessions, and external counterparties touching this file/key. Give a Go/No-Go verdict (SAFE TO STAGE / NEEDS DUAL-ACCEPT FIRST / BLOCKED). Stop and warn me before editing if this could brick prod.',
-          '2. MINIMAL SAFE PATCH: If safe, draft the smallest backward-compatible change (widening schemas / enabling dual-accept or hybrid fallback first) plus a verification test proving both new and legacy paths work. Do NOT auto-merge or delete old decryption keys before re-encryption.',
-          '3. VERIFY & LOOP BACK: At the end of your reply, remind me to:',
-          '   (a) test the change in staging (and run scripts/check-tls-pqc.sh if TLS changed),',
-          '   (b) return to https://ricfulop.github.io/airgap-pqc-audit/ and re-scan this repo,',
-          '   (c) click "Diff vs. Previous .pqcvault" to confirm ' + f.location + ' is resolved and check how many ' + curr.id + ' items remain before moving to ' + curr.next + '.'
+          'Required safety & step-by-step workflow:',
+          '1. ISOLATE FIRST: Create and switch to a clean git branch (e.g., `' + branchName + '`) before editing any file. Never push directly to `main`, never print or read `.env.production` / real production secrets, and never point commands at production databases or live KMS keys.',
+          '2. PRE-FLIGHT CHECK (read-only first): Inspect all callers, DB column widths, 4 KB browser cookie/header limits, active user sessions, and external counterparties touching this file. Explain your findings in plain English (no unexplained jargon) and end with a verdict: `SAFE TO STAGE`, `NEEDS DUAL-ACCEPT FIRST`, or `BLOCKED`. Ask my permission before modifying any database schema or login/auth flow.',
+          '3. MINIMAL SAFE PATCH + VERIFICATION TEST: If safe, make the smallest backward-compatible change (widen schemas or enable dual-accept / hybrid fallback first), write or run an automated verification test proving both new and legacy paths work without truncation, and give me a 1-step undo/rollback instruction.',
+          '4. VERIFY & LOOP BACK: At the end of your reply, remind me to:',
+          '   (a) test the change in staging (and run `scripts/check-tls-pqc.sh` if TLS changed),',
+          '   (b) return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix",',
+          '   (c) confirm `' + f.location + '` is resolved with 0 new issues before moving to ' + curr.next + '.'
         ].join('\n');
       }
 
@@ -1400,36 +2138,80 @@
         }).join('\n');
 
         return [
-          'Help me execute ' + curr.label + ' safely, one small PR/step at a time, WITHOUT bricking production.',
+          'Help me complete ' + curr.label + ' safely, one small step at a time, WITHOUT breaking my live app.',
           '',
           'Current wave findings (' + curr.count + ' total' + (curr.count > 25 ? ', showing first 25' : '') + '):',
           list,
           '',
-          'Rules:',
-          '1. Do NOT fix all findings in one giant commit. Group only tightly related items into small, independently testable steps.',
-          '2. For each step, run a pre-flight bricking check first (callers, DB column lengths, 4 KB cookie limits, dual-accept / hybrid fallback, 5-minute rollback plan). Warn me loudly before any risky change.',
-          '3. Include a concrete staging/test verification for each step.',
-          '4. After this wave is complete, explicitly instruct me to:',
-          '   - Return to https://ricfulop.github.io/airgap-pqc-audit/ and re-scan the project folder,',
-          '   - Click "Diff vs. Previous .pqcvault" to confirm ' + curr.id + ' is now 0 and no new regressions were introduced,',
-          '   - Save a fresh encrypted .pqcvault baseline, then proceed to ' + curr.next + ' and repeat until all waves are clear.'
+          'Safety rules (follow strictly):',
+          '1. ISOLATE FIRST: Start by creating a clean git branch `' + curr.branch + '` (never edit `main` directly). Do not read or modify production credentials, `.env.production`, live databases, or live KMS policies.',
+          '2. PLAIN ENGLISH + SMALL STEPS: Explain what you are changing in plain English. Do NOT lump unrelated systems into one giant edit—group only tightly related items into small, testable steps.',
+          '3. PRE-FLIGHT BEFORE EDITING: Check callers, DB column lengths, 4 KB browser cookie limits, dual-accept / hybrid fallback, and a <5-minute undo/rollback plan. Stop and ask me before touching auth, sessions, or database schemas.',
+          '4. PROVE IT WORKS: Add or run a deterministic verification check (unit test, round-trip decryption check, or size bound assertion) proving both new and legacy clients/data keep working.',
+          '5. CLOSE THE LOOP: At the end of your reply, remind me to:',
+          '   - Test in staging first (never straight to production),',
+          '   - Return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix" to confirm ' + curr.id + ' is now 0 with zero new regressions,',
+          '   - Proceed to ' + curr.next + ' once this wave is confirmed clear.'
+        ].join('\n');
+      }
+
+      function buildDeveloperHandoffNote() {
+        var plan = getWavePlan();
+        var curr = getCurrentWave();
+        var total = plan.counts.KEY + plan.counts.P0 + plan.counts.P1 + plan.counts.P2 + plan.counts.P3;
+        return [
+          'Hi — I ran an offline post-quantum cryptography (PQC) readiness check on `' + (state.repoName || 'our project') + '` using airgap-pqc-audit (100% local in-browser scan, zero code uploaded).',
+          '',
+          'Summary counts (no secrets included):',
+          '- Committed non-test private keys: ' + plan.counts.KEY,
+          '- P0 (Urgent TLS / long-lived encrypted data): ' + plan.counts.P0,
+          '- P1 (256-bit ECC: P-256 / X25519 / Ed25519): ' + plan.counts.P1,
+          '- P2 (RSA / P-384+ signing): ' + plan.counts.P2,
+          '- P3 (Legacy SHA-1 / MD5 / AES-128 cleanup): ' + plan.counts.P3,
+          '- Total actionable items: ' + total + (curr.totalWaves > 0 ? ' across ' + curr.totalWaves + ' wave(s), starting with ' + curr.label : ' (All Clear)'),
+          '',
+          'Recommended safe workflow so we do not break production:',
+          '1. Work in a clean, credential-free clone or git worktree with one branch per wave: https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/isolated-upgrade-workflow.md',
+          '2. Run the anti-bricking pre-flight check (DB columns, 4 KB cookie limits, dual-accept rollout) before editing: https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/safe-migration-playbook.md',
+          '3. After each wave lands in staging, re-scan at https://ricfulop.github.io/airgap-pqc-audit/ to confirm the wave is clear.'
         ].join('\n');
       }
 
       document.getElementById('copyWaveBtn').addEventListener('click', function () {
         var btn = this;
-        var prevLabel = btn.textContent;
-        navigator.clipboard.writeText(buildWaveFixPrompt()).then(function () {
-          btn.textContent = 'Copied Wave Fix Prompt ✓';
-          setTimeout(function () { btn.textContent = prevLabel; }, 2200);
+        copyText(buildWaveFixPrompt(), btn, 'Copied Step 1 Instructions ✓', function () {
+          document.getElementById('copyNextTip').classList.remove('hidden');
         });
+      });
+
+      document.getElementById('copyDevBtn').addEventListener('click', function () {
+        copyText(buildDeveloperHandoffNote(), this, 'Copied Note for Developer ✓');
+      });
+
+      document.getElementById('printBtn').addEventListener('click', function () {
+        window.print();
+      });
+
+      document.getElementById('viewPromptBtn').addEventListener('click', function () {
+        var curr = getCurrentWave();
+        var promptText = curr.id === 'DONE' ? buildZdrPrompt() : buildWaveFixPrompt();
+        openCopyModal(
+          curr.id === 'DONE' ? 'Full ZDR Audit Prompt' : curr.label + ' — Fix Prompt',
+          'Review or copy this prompt and paste it into your AI coding tool.',
+          promptText
+        );
       });
 
       function renderTable() {
         var tbody = document.getElementById('findingsBody');
-        var rows = state.filter === 'TEST'
-          ? state.testFindings
-          : state.findings.filter(function (f) { return state.filter === 'ALL' || f.tier === state.filter; });
+        var rows;
+        if (state.filter === 'TEST') {
+          rows = state.testFindings;
+        } else if (state.filter === 'DOCS') {
+          rows = state.docFindings;
+        } else {
+          rows = state.findings.filter(function (f) { return state.filter === 'ALL' || f.tier === state.filter; });
+        }
 
         document.querySelectorAll('.chip').forEach(function (c) {
           c.classList.toggle('active', c.dataset.filter === state.filter);
@@ -1442,7 +2224,7 @@
 
         var visibleRows = rows.slice(0, 300);
         tbody.innerHTML = visibleRows.map(function (f, idx) {
-          var fixBtn = f.isTest
+          var fixBtn = (f.isTest || f.isDoc)
             ? ''
             : '<div class="row-actions"><button class="btn secondary xs row-fix-btn" type="button" data-row-idx="' + idx + '">Copy Fix Prompt</button></div>';
           return '<tr>' +
@@ -1457,9 +2239,8 @@
           btn.addEventListener('click', function () {
             var item = visibleRows[Number(btn.dataset.rowIdx)];
             if (!item) return;
-            navigator.clipboard.writeText(buildSingleFindingFixPrompt(item)).then(function () {
-              btn.textContent = 'Copied Fix Prompt ✓';
-              setTimeout(function () { btn.textContent = 'Copy Fix Prompt'; }, 2000);
+            copyText(buildSingleFindingFixPrompt(item), btn, 'Copied Fix Prompt ✓', function () {
+              document.getElementById('copyNextTip').classList.remove('hidden');
             });
           });
         });
@@ -1473,17 +2254,18 @@
       });
 
       function buildMarkdownReport() {
+        var plan = getWavePlan();
         var lines = [
           '# PQC Local Browser Pre-Scan Report',
           '',
           '- **Project:** `' + state.repoName + '`',
           '- **Files scanned:** ' + state.scannedFiles,
-          '- **Non-test private keys:** ' + state.privateKeys.length,
-          '- **Findings:** P0=' + state.findings.filter(function (f) { return f.tier === 'P0'; }).length +
-            ', P1=' + state.findings.filter(function (f) { return f.tier === 'P1'; }).length +
-            ', P2=' + state.findings.filter(function (f) { return f.tier === 'P2'; }).length +
-            ', P3=' + state.findings.filter(function (f) { return f.tier === 'P3'; }).length +
-            ', Test fixtures=' + state.testFindings.length,
+          '- **Non-test private keys:** ' + plan.counts.KEY,
+          '- **Actionable findings:** P0=' + plan.counts.P0 +
+            ', P1=' + plan.counts.P1 +
+            ', P2=' + plan.counts.P2 +
+            ', P3=' + plan.counts.P3 +
+            ' (excluded: Test fixtures=' + state.testFindings.length + ', Docs/notes=' + state.docFindings.length + ')',
           '',
           '> **Security reminder:** Do NOT commit this report to Git. Store in a restricted security workspace.',
           '',
@@ -1508,23 +2290,19 @@
           '',
           'Audit every place this repository relies on asymmetric cryptography (RSA, ECC/ECDSA/ECDH/EdDSA/X25519/secp256k1, Diffie-Hellman) across application code, KMS/HSM calls, TLS/mTLS configs (Terraform, K8s, Nginx, Envoy, CI/CD), secrets-at-rest (SOPS, age, SealedSecrets, Vault, GPG), SSH, JWT/signing, key/cert files, and lockfiles/Dockerfiles.',
           '',
-          'Rules: cite exact file:line or lockfile:package@version; make zero outbound network calls; mask account IDs, KMS ARNs, and private IPs; never print private key contents; separate test fixtures; put anything unconfirmed in "Unverified - needs check".',
+          'Rules: cite exact file:line or lockfile:package@version; make zero outbound network calls; mask account IDs, KMS ARNs, and private IPs; never print private key contents; separate test fixtures and docs; put anything unconfirmed in "Unverified - needs check".',
           '',
           'Use tiers P0 (long-lived encrypted data / key exchange / TLS without hybrid PQC), P1 (256-bit ECC: P-256, X25519, Ed25519, secp256k1), P2 (P-384+/RSA signatures & ecosystem-blocked), P3 (SHA-1/MD5/AES-128 cleanup). Include migration hazards (DB column sizes, 4 KB cookie limits, dual-accept order) so we do not brick production.',
           '',
           'Initial local pre-scan hits to verify first:',
           summary || '(No direct regex hits — focus on runtime/TLS defaults, lockfiles, and out-of-repo infra.)',
           '',
-          'End your report with a clear Wave-by-Wave remediation plan (Wave 1: P0 -> Wave 2: P1 -> Wave 3: P2 -> Wave 4: P3) stating how many fixes are in each wave, and remind me to return to https://ricfulop.github.io/airgap-pqc-audit/ after each wave to re-scan and click "Diff vs. Previous .pqcvault" until all layers are resolved.'
+          'End your report with a clear Wave-by-Wave remediation plan (Wave 0: Keys -> Wave 1: P0 -> Wave 2: P1 -> Wave 3: P2 -> Wave 4: P3) stating how many fixes are in each wave, remind me to work in an isolated git branch per wave without production credentials, and tell me to return to https://ricfulop.github.io/airgap-pqc-audit/ after each wave to click "Re-Scan & Verify Fix" until all layers are clear.'
         ].join('\n');
       }
 
       document.getElementById('copyPromptBtn').addEventListener('click', function () {
-        var btn = this;
-        navigator.clipboard.writeText(buildZdrPrompt()).then(function () {
-          btn.textContent = 'Copied Redacted Prompt ✓';
-          setTimeout(function () { btn.textContent = 'Copy Redacted ZDR AI Prompt'; }, 2200);
-        });
+        copyText(buildZdrPrompt(), this, 'Copied ZDR Audit Prompt ✓');
       });
 
       function downloadText(filename, content, mime) {
@@ -1540,13 +2318,15 @@
       }
 
       function buildCbomAttestation() {
+        var plan = getWavePlan();
         var counts = {
-          committedKeys: state.privateKeys.length,
-          P0: state.findings.filter(function (f) { return f.tier === 'P0'; }).length,
-          P1: state.findings.filter(function (f) { return f.tier === 'P1'; }).length,
-          P2: state.findings.filter(function (f) { return f.tier === 'P2'; }).length,
-          P3: state.findings.filter(function (f) { return f.tier === 'P3'; }).length,
-          testFixtures: state.testFindings.length
+          committedKeys: plan.counts.KEY,
+          P0: plan.counts.P0,
+          P1: plan.counts.P1,
+          P2: plan.counts.P2,
+          P3: plan.counts.P3,
+          testFixtures: state.testFindings.length,
+          docMentions: state.docFindings.length
         };
         return {
           bomFormat: 'CycloneDX',
@@ -1598,16 +2378,25 @@
         );
       }
 
+      function showStatusError(msg) {
+        var st = document.getElementById('statusBar');
+        st.className = 'alert danger';
+        st.classList.remove('hidden');
+        st.textContent = msg;
+      }
+
       document.getElementById('vaultSaveBtn').addEventListener('click', async function () {
         if (!window.crypto || !crypto.subtle) {
-          alert('WebCrypto is unavailable in this browser context (requires HTTPS or localhost).');
+          showStatusError('WebCrypto encryption requires HTTPS or localhost.');
           return;
         }
-        var pass = window.prompt('Enter a strong passphrase to encrypt this .pqcvault locally (AES-256-GCM, 600k PBKDF2-SHA256). Store the file OUTSIDE your Git repo:');
-        if (!pass || pass.length < 8) {
-          if (pass !== null) alert('Please use a passphrase of at least 8 characters.');
-          return;
-        }
+        var pass = await promptPassphrase({
+          title: 'Save Encrypted .pqcvault',
+          desc: 'Encrypted locally with AES-256-GCM and PBKDF2-SHA256 (600,000 iterations). Store the downloaded file outside Git.',
+          confirm: true,
+          submitLabel: 'Encrypt & Save'
+        });
+        if (!pass) return;
         var salt = crypto.getRandomValues(new Uint8Array(16));
         var iv = crypto.getRandomValues(new Uint8Array(12));
         var key = await deriveVaultKey(pass, salt);
@@ -1626,21 +2415,18 @@
         downloadText('airgap-pqc-' + (state.repoName || 'repo') + '.pqcvault', JSON.stringify(envelope, null, 2), 'application/json');
       });
 
-      var openVaultInput = document.getElementById('openVaultInput');
-      document.getElementById('openVaultBtn').addEventListener('click', function (e) {
-        e.stopPropagation();
-        if (state.scanning) return;
-        openVaultInput.value = '';
-        openVaultInput.click();
-      });
-
       async function readVaultOrAttestationFile(file) {
         var raw = JSON.parse(await file.text());
         if (raw.format === 'airgap-pqc-vault') {
           if (!window.crypto || !crypto.subtle) {
             throw new Error('WebCrypto is unavailable in this browser context (requires HTTPS or localhost).');
           }
-          var pass = window.prompt('Enter passphrase to decrypt ' + file.name + ' locally:');
+          var pass = await promptPassphrase({
+            title: 'Decrypt ' + file.name,
+            desc: 'Enter the passphrase you used when saving this .pqcvault file.',
+            confirm: false,
+            submitLabel: 'Decrypt Locally'
+          });
           if (!pass) return null;
           var key = await deriveVaultKey(pass, b64Decode(raw.salt));
           var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Decode(raw.iv) }, key, b64Decode(raw.ciphertext));
@@ -1650,12 +2436,20 @@
         throw new Error('Unrecognized vault or attestation file.');
       }
 
+      var openVaultInput = document.getElementById('openVaultInput');
+      document.getElementById('openVaultBtn').addEventListener('click', function () {
+        if (state.scanning) return;
+        openVaultInput.value = '';
+        openVaultInput.click();
+      });
+
       openVaultInput.addEventListener('change', async function () {
         if (!openVaultInput.files || !openVaultInput.files[0]) return;
         try {
           var data = await readVaultOrAttestationFile(openVaultInput.files[0]);
           if (!data) return;
-          resetState();
+          resetScanData();
+          state.lastDirHandle = null;
           state.repoName = (data.metadata && data.metadata.component && data.metadata.component.name) || openVaultInput.files[0].name;
           state.scannedFiles = (data.attestation && data.attestation.filesScanned) || 0;
           state.findings = (data.findings || []).map(function (f) {
@@ -1664,18 +2458,21 @@
               location: f.location || 'unknown',
               signal: f.signal || 'Finding',
               snippet: f.redactedSnippet || f.snippet || '',
-              advice: f.advice || 'Loaded from encrypted .pqcvault snapshot.'
+              advice: f.advice || 'Loaded from encrypted .pqcvault snapshot.',
+              isTest: false,
+              isDoc: false
             };
           });
           state.privateKeys = state.findings.filter(function (f) { return f.tier === 'KEY'; });
           document.getElementById('diffBanner').classList.add('hidden');
           var status = document.getElementById('statusBar');
+          status.className = 'alert info';
           status.classList.remove('hidden');
           status.textContent = 'Decrypted ' + openVaultInput.files[0].name + ' locally (saved ' +
             ((data.metadata && data.metadata.timestamp) || 'unknown date') + ', 0 network requests).';
           renderResults();
         } catch (err) {
-          alert('Could not open vault file: ' + (err && err.message ? err.message : 'wrong passphrase or corrupted file.'));
+          showStatusError('Could not open vault file: ' + (err && err.message ? err.message : 'wrong passphrase or corrupted file.'));
         }
       });
 
@@ -1691,21 +2488,21 @@
           var prev = await readVaultOrAttestationFile(vaultInput.files[0]);
           if (!prev) return;
 
-          var keyOf = function (f) { return f.tier + '|' + f.location + '|' + f.signal; };
-          var prevSet = new Set((prev.findings || []).map(keyOf));
-          var currSet = new Set(state.findings.map(keyOf));
+          var prevSet = new Set((prev.findings || []).map(findingKey));
+          var currSet = new Set(state.findings.map(findingKey));
           var resolved = 0, added = 0, unchanged = 0;
           prevSet.forEach(function (k) { if (currSet.has(k)) unchanged++; else resolved++; });
           currSet.forEach(function (k) { if (!prevSet.has(k)) added++; });
 
           var banner = document.getElementById('diffBanner');
+          banner.className = added > 0 ? 'alert warn' : 'alert success';
           banner.classList.remove('hidden');
           banner.innerHTML = '<strong>Vault Baseline Diff (vs. ' + esc((prev.metadata && prev.metadata.timestamp) || 'previous scan') + '):</strong> ' +
-            '<span style="color:var(--green);font-weight:700;">' + resolved + ' resolved</span> · ' +
-            '<span style="color:var(--red);font-weight:700;">' + added + ' new</span> · ' +
-            '<span>' + unchanged + ' unchanged</span>.';
-        } catch (err) {
-          alert('Could not decrypt or parse vault file (wrong passphrase or corrupted file).');
+            '<span style="color:var(--green);font-weight:700;">' + resolved + ' fixed</span> · ' +
+            '<span style="color:' + (added > 0 ? 'var(--red)' : 'var(--muted)') + ';font-weight:700;">' + added + ' new</span> · ' +
+            '<span>' + unchanged + ' remaining</span>.';
+        } catch (_) {
+          showStatusError('Could not decrypt or parse vault file (wrong passphrase or corrupted file).');
         }
       });
 
@@ -1725,8 +2522,9 @@
         );
       });
 
-      // --- File Picker (File System Access API first for instant progress + pruning, webkitdirectory fallback) ---
+      // --- Folder Picker, Re-Scan Handle & ZIP Picker ---
       var dirInput = document.getElementById('dirInput');
+      var zipInput = document.getElementById('zipInput');
       var dropzone = document.getElementById('dropzone');
       var waitingForFallbackPicker = false;
 
@@ -1750,7 +2548,7 @@
             } catch (_) {}
             if (out.length % 25 === 0 || performance.now() - tracker.lastYield > 55) {
               showProgress(
-                'Discovering files in ' + (state.repoName || 'folder') + '...',
+                'Discovering files in ' + (dirHandle.name || 'folder') + '...',
                 null,
                 out.length.toLocaleString() + ' scannable files found',
                 rel
@@ -1762,62 +2560,139 @@
         }
       }
 
-      document.getElementById('pickBtn').addEventListener('click', async function (e) {
-        e.stopPropagation();
-        if (state.scanning) return;
+      async function scanDirectoryHandle(rootHandle) {
+        state.lastDirHandle = rootHandle;
+        state.cancelled = false;
+        setBusy(true);
+        document.getElementById('results').classList.add('hidden');
+        var folderName = rootHandle.name || 'selected-folder';
+        showProgress(
+          'Discovering files in ' + folderName + '...',
+          null,
+          '0 scannable files found',
+          'Skipping .git, node_modules, vendor, binaries...'
+        );
+        await yieldToUI();
 
-        // Preferred path (Chrome/Edge/Brave): instant handle + prunes .git/node_modules before walking
+        var collected = [];
+        var tracker = { lastYield: performance.now() };
+        await walkDirectoryHandle(rootHandle, folderName + '/', collected, tracker);
+
+        if (state.cancelled) {
+          hideProgress();
+          setBusy(false);
+          var status = document.getElementById('statusBar');
+          status.className = 'alert info';
+          status.classList.remove('hidden');
+          status.textContent = 'Scan cancelled during folder discovery.';
+          return;
+        }
+        if (collected.length > 0) {
+          await scanFileList(collected, { repoName: folderName });
+        } else {
+          hideProgress();
+          setBusy(false);
+          var st = document.getElementById('statusBar');
+          st.className = 'alert info';
+          st.classList.remove('hidden');
+          st.textContent = 'No scannable text/config files found in ' + folderName + '.';
+        }
+      }
+
+      async function openFolderPicker() {
+        if (state.scanning) return;
         if (typeof window.showDirectoryPicker === 'function') {
           try {
             var rootHandle = await window.showDirectoryPicker({ mode: 'read' });
-            resetState();
-            state.repoName = rootHandle.name || 'selected-folder';
-            state.cancelled = false;
-            setBusy(true);
-            document.getElementById('results').classList.add('hidden');
-            showProgress(
-              'Discovering files in ' + state.repoName + '...',
-              null,
-              '0 scannable files found',
-              'Skipping .git, node_modules, vendor, binaries...'
-            );
-            await yieldToUI();
-
-            var collected = [];
-            var tracker = { lastYield: performance.now() };
-            await walkDirectoryHandle(rootHandle, state.repoName + '/', collected, tracker);
-
-            if (state.cancelled) {
-              hideProgress();
-              setBusy(false);
-              var status = document.getElementById('statusBar');
-              status.classList.remove('hidden');
-              status.textContent = 'Scan cancelled during folder discovery.';
-              return;
-            }
-            if (collected.length > 0) {
-              await scanFileList(collected);
-            } else {
-              hideProgress();
-              setBusy(false);
-              var st = document.getElementById('statusBar');
-              st.classList.remove('hidden');
-              st.textContent = 'No scannable text/config files found in ' + state.repoName + '.';
-            }
+            await scanDirectoryHandle(rootHandle);
           } catch (err) {
-            if (err && err.name === 'AbortError') return; // User clicked Cancel in OS picker
-            // Fall back to webkitdirectory if blocked by browser policy
+            if (err && err.name === 'AbortError') return;
             waitingForFallbackPicker = true;
             dirInput.value = '';
             dirInput.click();
           }
           return;
         }
-
-        // Fallback path (Safari/Firefox): show immediate indexing bar when dialog closes
         waitingForFallbackPicker = true;
         dirInput.value = '';
         dirInput.click();
+      }
+
+      async function handleZipFile(zipFile) {
+        if (!zipFile || state.scanning) return;
+        state.lastDirHandle = null;
+        state.cancelled = false;
+        setBusy(true);
+        document.getElementById('results').classList.add('hidden');
+        try {
+          var virtualFiles = await extractZipToVirtualFiles(zipFile);
+          if (state.cancelled) {
+            hideProgress();
+            setBusy(false);
+            var st = document.getElementById('statusBar');
+            st.className = 'alert info';
+            st.classList.remove('hidden');
+            st.textContent = 'ZIP scan cancelled.';
+            return;
+          }
+          var repoHint = zipFile.name.replace(/\.zip$/i, '');
+          if (virtualFiles.length > 0) {
+            await scanFileList(virtualFiles, { repoName: repoHint });
+          } else {
+            hideProgress();
+            setBusy(false);
+            showStatusError('No scannable source or config files were found inside ' + zipFile.name + '.');
+          }
+        } catch (err) {
+          hideProgress();
+          setBusy(false);
+          showStatusError(err && err.message ? err.message : 'Could not read ZIP file. Please unzip and drop the folder.');
+        }
+      }
+
+      pickBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        openFolderPicker();
+      });
+
+      pickZipBtn.addEventListener('click', function (e) {
+        e.stopPropagation();
+        if (state.scanning) return;
+        zipInput.value = '';
+        zipInput.click();
+      });
+
+      zipInput.addEventListener('change', function () {
+        if (zipInput.files && zipInput.files[0]) {
+          handleZipFile(zipInput.files[0]);
+        }
+      });
+
+      // Clicking or pressing Enter/Space anywhere on the dropzone opens the folder picker (Bug #1 fix)
+      dropzone.addEventListener('click', function (e) {
+        if (e.target.closest('button')) return;
+        openFolderPicker();
+      });
+      dropzone.addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          if (e.target !== dropzone) return;
+          e.preventDefault();
+          openFolderPicker();
+        }
+      });
+
+      // 1-Click Re-Scan & Verify Fix
+      rescanBtn.addEventListener('click', async function () {
+        if (state.scanning) return;
+        if (state.lastDirHandle) {
+          try {
+            await scanDirectoryHandle(state.lastDirHandle);
+            return;
+          } catch (_) {
+            state.lastDirHandle = null;
+          }
+        }
+        openFolderPicker();
       });
 
       window.addEventListener('focus', function () {
@@ -1841,6 +2716,7 @@
 
       dirInput.addEventListener('change', function () {
         waitingForFallbackPicker = false;
+        state.lastDirHandle = null;
         if (dirInput.files && dirInput.files.length > 0) {
           scanFileList(dirInput.files);
         } else {
@@ -1899,8 +2775,17 @@
         e.preventDefault();
         dropzone.classList.remove('dragover');
         if (state.scanning) return;
+
+        // If user dropped a single .zip file, scan it directly
+        var dtFiles = e.dataTransfer && e.dataTransfer.files;
+        if (dtFiles && dtFiles.length === 1 && /\.zip$/i.test(dtFiles[0].name)) {
+          handleZipFile(dtFiles[0]);
+          return;
+        }
+
         var items = e.dataTransfer && e.dataTransfer.items;
         if (!items) return;
+        state.lastDirHandle = null;
         state.cancelled = false;
         setBusy(true);
         document.getElementById('results').classList.add('hidden');
@@ -1922,6 +2807,7 @@
           hideProgress();
           setBusy(false);
           var status = document.getElementById('statusBar');
+          status.className = 'alert info';
           status.classList.remove('hidden');
           status.textContent = 'Scan cancelled during folder discovery.';
           return;
@@ -1939,7 +2825,7 @@
       var X_TEXT = 'Just checked our codebase for Post-Quantum Cryptography (PQC) readiness after the Dec 2026 NSA/CISA advisory. Free, 100% offline in-browser scanner + safe migration guide (so you don\'t brick prod) by @ricfulop (MIT CBA):';
       var SLACK_TEXT = 'Heads up team — given the Dec 2026 NSA/CISA post-quantum cryptography advisory (especially around 256-bit ECC), here is a free 100% offline in-browser scanner & "don\'t brick your app" migration kit we can use to check our repos safely: ' + APP_URL;
       var MAIL_SUBJECT = 'Quick PQC readiness check for our software (100% offline tool)';
-      var MAIL_BODY = 'Hi,\n\nSharing a free, 100% offline Post-Quantum Cryptography (PQC) scanner and safe migration guide built after the Dec 2026 NSA/CISA advisory:\n\n' + APP_URL + '\n\nIt runs completely locally in your browser (zero code uploaded), flags 256-bit ECC / legacy TLS / long-lived secrets, and includes a 5-minute checklist + bricking warnings before changing anything in production.\n';
+      var MAIL_BODY = 'Hi,\n\nSharing a free, 100% offline Post-Quantum Cryptography (PQC) scanner and safe migration guide built after the Dec 2026 NSA/CISA advisory:\n\n' + APP_URL + '\n\nIt runs completely locally in your browser (zero code uploaded), supports folder or ZIP drops, flags 256-bit ECC / legacy TLS / long-lived secrets, and includes a 5-minute owner checklist plus a guided step-by-step fix loop.\n';
 
       document.getElementById('shareX').href =
         'https://x.com/intent/tweet?text=' + encodeURIComponent(X_TEXT) + '&url=' + encodeURIComponent(APP_URL);
@@ -1947,19 +2833,18 @@
         'https://www.linkedin.com/sharing/share-offsite/?url=' + encodeURIComponent(APP_URL);
       document.getElementById('shareMail').href =
         'mailto:?subject=' + encodeURIComponent(MAIL_SUBJECT) + '&body=' + encodeURIComponent(MAIL_BODY);
+      document.getElementById('mobileSelfMail').href =
+        'mailto:?subject=' + encodeURIComponent('Open on laptop: airgap-pqc-audit offline scanner') + '&body=' + encodeURIComponent('Open this link on your laptop to scan your project folder or ZIP offline:\n\n' + APP_URL + '\n');
 
       document.getElementById('copySlackBtn').addEventListener('click', function () {
-        var btn = this;
-        navigator.clipboard.writeText(SLACK_TEXT).then(function () {
-          btn.textContent = 'Copied for Slack / Teams ✓';
-          setTimeout(function () { btn.textContent = 'Copy Slack / Teams Note'; }, 2200);
-        });
+        copyText(SLACK_TEXT, this, 'Copied for Slack / Teams ✓');
       });
 
       // --- Demo Button ---
-      document.getElementById('demoBtn').addEventListener('click', function (e) {
+      demoBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        resetState();
+        resetScanData();
+        state.lastDirHandle = null;
         state.repoName = 'acme-research-portal (demo)';
         state.scannedFiles = 148;
         state.findings = [
@@ -1996,14 +2881,14 @@
             location: 'internal/webhooks/verify.go:19',
             signal: 'RSA / Larger ECC / Diffie-Hellman / Signing',
             snippet: 'alg := "RS256" // external OIDC provider',
-            advice: 'Blocked on external party—track vendor roadmap; do not enforce unilaterally.'
+            advice: 'Blocked on external party; track vendor roadmap and do not enforce unilaterally.'
           },
           {
             tier: 'P3',
             location: 'internal/crypto/export.go:63',
             signal: 'Legacy Hash / Cipher (SHA-1 / MD5 / AES-128 / 3DES / RC4)',
             snippet: 'cipherMode := "AES-128-GCM"',
-            advice: 'Move AES-128 -> AES-256 with versioned headers so older exports remain readable.'
+            advice: 'Move AES-128 to AES-256 with versioned headers so older exports remain readable.'
           }
         ];
         state.testFindings = [
@@ -2012,13 +2897,25 @@
             location: 'test/fixtures/localhost.key:1',
             signal: 'PRIVATE KEY HEADER DETECTED',
             snippet: '[Private key contents hidden]',
-            advice: 'Appears to be a test fixture—confirm it is never used in prod.',
+            advice: 'Appears to be a test fixture; confirm it is never used in prod.',
             isTest: true
           }
         ];
+        state.docFindings = [
+          {
+            tier: 'P0',
+            location: 'README.md:14',
+            signal: 'Legacy TLS / Hardcoded Curve Policy',
+            snippet: 'Note: legacy TLSv1.2 support was deprecated last quarter.',
+            advice: 'Documentation or text mention only (excluded from production score).',
+            isDoc: true
+          }
+        ];
+        document.getElementById('diffBanner').classList.add('hidden');
         var status = document.getElementById('statusBar');
+        status.className = 'alert info';
         status.classList.remove('hidden');
-        status.textContent = 'Loaded fictional demo scan (148 files). Drop your own folder above to scan locally.';
+        status.textContent = 'Loaded sample scan (148 files). Drop your own folder or .zip above to scan locally.';
         renderResults();
       });
     })();

@@ -20,9 +20,66 @@ jobs:
       - name: Run shellcheck
         run: shellcheck scripts/pqc-prescan.sh scripts/check-tls-pqc.sh
 
-      - name: Smoke-test pqc-prescan.sh (read-only)
+      - name: Smoke-test pqc-prescan.sh (read-only + redaction + doc exclusion)
         run: |
           ./scripts/pqc-prescan.sh . > /tmp/prescan-smoke.md
           grep -q "## 1. Runtime, Container & Lockfile Inventory" /tmp/prescan-smoke.md
           grep -q "## 2. Key, Certificate & SSH Files" /tmp/prescan-smoke.md
+          TMPDIR_TEST="$(mktemp -d)"
+          printf 'key = "ECC_NIST_P256" # arn:aws:kms:us-east-1:123456789012:key/abcd-ef99 host=10.24.8.15 acct=987654321098\n' > "$TMPDIR_TEST/kms.tf"
+          printf '# Docs\nMentions TLSv1.2 and SHA-1 only in markdown\n' > "$TMPDIR_TEST/README.md"
+          OUT="$(./scripts/pqc-prescan.sh "$TMPDIR_TEST")"
+          rm -rf "$TMPDIR_TEST"
+          ! printf '%s\n' "$OUT" | grep -Fq '123456789012'
+          ! printf '%s\n' "$OUT" | grep -Fq '987654321098'
+          ! printf '%s\n' "$OUT" | grep -Fq '10.24.8.15'
+          ! printf '%s\n' "$OUT" | grep -Fq 'README.md'
+          printf '%s\n' "$OUT" | grep -Fq 'arn:aws:...:****ef99'
+          printf '%s\n' "$OUT" | grep -Fq '[redacted-ip]'
           git status --porcelain | (! grep .)
+
+  verify-web-and-docs:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify offline CSP, OG metadata, and inline JS syntax in docs/index.html
+        run: |
+          python3 - << 'PY'
+          import pathlib, re, subprocess, tempfile
+
+          html = pathlib.Path("docs/index.html").read_text(encoding="utf-8")
+          assert "connect-src 'none'" in html, "Missing strict offline CSP connect-src 'none'"
+          assert 'property="og:image"' in html, "Missing Open Graph og:image metadata"
+          assert pathlib.Path("docs/og-card.png").exists(), "Missing docs/og-card.png"
+
+          scripts = re.findall(r"<script[^>]*>(.*?)</script>", html, flags=re.S)
+          assert len(scripts) == 1, f"Expected 1 inline script block, found {len(scripts)}"
+          with tempfile.NamedTemporaryFile("w", suffix=".js", delete=False) as f:
+              f.write(scripts[0])
+              tmp_js = f.name
+          res = subprocess.run(["node", "--check", tmp_js], capture_output=True, text=True)
+          pathlib.Path(tmp_js).unlink(missing_ok=True)
+          assert res.returncode == 0, f"Inline JS syntax error:\n{res.stderr}"
+          print("docs/index.html CSP, OG metadata, and JS syntax checks passed.")
+          PY
+
+      - name: Verify local Markdown links across repo
+        run: |
+          python3 - << 'PY'
+          import pathlib, re
+
+          md_files = [pathlib.Path("README.md"), pathlib.Path("CONTRIBUTING.md"), pathlib.Path("SECURITY.md")]
+          md_files += sorted(pathlib.Path("docs").glob("*.md"))
+          md_files += sorted(pathlib.Path("prompts").glob("*.md"))
+          md_files += sorted(pathlib.Path("examples").glob("*.md"))
+
+          for md in md_files:
+              text = md.read_text(encoding="utf-8")
+              for target in re.findall(r"\]\(([^)#]+)", text):
+                  if target.startswith(("http://", "https://", "mailto:")):
+                      continue
+                  resolved = (md.parent / target).resolve()
+                  assert resolved.exists(), f"Broken link in {md}: {target} -> {resolved}"
+          print(f"Verified local links across {len(md_files)} Markdown files.")
+          PY

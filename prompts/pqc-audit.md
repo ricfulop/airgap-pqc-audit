@@ -4,6 +4,7 @@ Copy and paste the prompt below into a **trusted, Zero-Data-Retention (ZDR) / En
 
 > **Before you run this:**
 > - Read the [Model Security Warning](../README.md#model-security-warning) in `README.md`.
+> - Work in a **clean, credential-free clone or git worktree** per [docs/isolated-upgrade-workflow.md](../docs/isolated-upgrade-workflow.md).
 > - **Never** commit the generated report into a repository. Store it in a restricted security workspace.
 > - **Do not** immediately edit code from the audit output—run the [Pre-Flight Bricking Check](./pqc-migration-preflight.md) and read the [Safe Migration Playbook](../docs/safe-migration-playbook.md) first.
 
@@ -61,4 +62,8 @@ List everything referenced in config, env, or code that lives outside this repo 
 5. Unverified – needs check & Test fixtures:
 - Bullet list of anything that could not be verified from local repo files alone (including runtime/library ML-KEM support to check offline).
 - Brief note summarizing excluded test/mock/example keys and certs.
+
+6. Wave-by-Wave Remediation Plan & Re-Scan Loop:
+- Group fixes into strict waves: Wave 0 (committed private keys, if any) -> Wave 1 (P0) -> Wave 2 (P1) -> Wave 3 (P2) -> Wave 4 (P3), stating the item count per wave.
+- Remind me to work on a clean, credential-free git branch per wave (one surface per PR), verify in staging first, then return to `https://ricfulop.github.io/airgap-pqc-audit/` (or re-run `scripts/pqc-prescan.sh`) to re-scan and verify each wave reaches 0 before moving to the next.
 ```
