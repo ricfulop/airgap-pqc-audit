@@ -11,7 +11,7 @@
 > **Non-technical or want a 10-second scan with zero install?**
 > Open the **[100% Offline In-Browser Scanner & 5-Minute Owner Checklist](https://ricfulop.github.io/pqc-audit/)** — enforces CSP `connect-src 'none'` (zero bytes ever leave your computer), includes a traffic-light scorecard, and a no-code checklist for Cloudflare, Vercel, Shopify, AWS, Google Workspace, and MIT labs.
 
-*Written by **Ric Fulop**, MIT Center for Bits and Atoms*
+*Written by **Ric Fulop**, MIT Center for Bits and Atoms and General Flash · MIT License*
 
 ---
 
@@ -179,4 +179,4 @@ Full details & byte-size tables in [`docs/safe-migration-playbook.md`](./docs/sa
 - See [`CONTRIBUTING.md`](./CONTRIBUTING.md) to add stack guides, pre-scanner improvements, or migration lessons.
 - See [`SECURITY.md`](./SECURITY.md) for responsible disclosure (never post real audit outputs in public issues).
 - Licensed under the [MIT License](./LICENSE).
-- Written by **Ric Fulop**, MIT Center for Bits and Atoms.
+- Written by **Ric Fulop**, MIT Center for Bits and Atoms and General Flash · MIT License.

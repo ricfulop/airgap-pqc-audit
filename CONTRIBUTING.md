@@ -15,4 +15,4 @@ Contributions from engineers, security teams, and MIT labs are welcome!
 
 ---
 
-Maintained by **Ric Fulop**, MIT Center for Bits and Atoms.
+Maintained by **Ric Fulop**, MIT Center for Bits and Atoms and General Flash · MIT License.
