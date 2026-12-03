@@ -1254,19 +1254,126 @@
         URL.revokeObjectURL(url);
       });
 
-      // --- File Picker & Drag/Drop ---
+      // --- File Picker (File System Access API first for instant progress + pruning, webkitdirectory fallback) ---
       var dirInput = document.getElementById('dirInput');
       var dropzone = document.getElementById('dropzone');
+      var waitingForFallbackPicker = false;
 
-      document.getElementById('pickBtn').addEventListener('click', function (e) {
+      async function walkDirectoryHandle(dirHandle, prefix, out, tracker) {
+        if (state.cancelled) return;
+        for await (var entry of dirHandle.values()) {
+          if (state.cancelled) return;
+          if (entry.kind === 'directory') {
+            var dirPath = prefix + entry.name + '/';
+            if (SKIP_DIRS.test(dirPath)) continue;
+            await walkDirectoryHandle(entry, dirPath, out, tracker);
+          } else if (entry.kind === 'file') {
+            var rel = prefix + entry.name;
+            if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) continue;
+            try {
+              var f = await entry.getFile();
+              if (f.size <= MAX_BYTES && !(/lock/i.test(f.name) && f.size > 300000)) {
+                f._relPath = rel;
+                out.push(f);
+              }
+            } catch (_) {}
+            if (out.length % 25 === 0 || performance.now() - tracker.lastYield > 55) {
+              showProgress(
+                'Discovering files in ' + (state.repoName || 'folder') + '...',
+                null,
+                out.length.toLocaleString() + ' scannable files found',
+                rel
+              );
+              tracker.lastYield = performance.now();
+              await yieldToUI();
+            }
+          }
+        }
+      }
+
+      document.getElementById('pickBtn').addEventListener('click', async function (e) {
         e.stopPropagation();
+        if (state.scanning) return;
+
+        // Preferred path (Chrome/Edge/Brave): instant handle + prunes .git/node_modules before walking
+        if (typeof window.showDirectoryPicker === 'function') {
+          try {
+            var rootHandle = await window.showDirectoryPicker({ mode: 'read' });
+            resetState();
+            state.repoName = rootHandle.name || 'selected-folder';
+            state.cancelled = false;
+            setBusy(true);
+            document.getElementById('results').classList.add('hidden');
+            showProgress(
+              'Discovering files in ' + state.repoName + '...',
+              null,
+              '0 scannable files found',
+              'Skipping .git, node_modules, vendor, binaries...'
+            );
+            await yieldToUI();
+
+            var collected = [];
+            var tracker = { lastYield: performance.now() };
+            await walkDirectoryHandle(rootHandle, state.repoName + '/', collected, tracker);
+
+            if (state.cancelled) {
+              hideProgress();
+              setBusy(false);
+              var status = document.getElementById('statusBar');
+              status.classList.remove('hidden');
+              status.textContent = 'Scan cancelled during folder discovery.';
+              return;
+            }
+            if (collected.length > 0) {
+              await scanFileList(collected);
+            } else {
+              hideProgress();
+              setBusy(false);
+              var st = document.getElementById('statusBar');
+              st.classList.remove('hidden');
+              st.textContent = 'No scannable text/config files found in ' + state.repoName + '.';
+            }
+          } catch (err) {
+            if (err && err.name === 'AbortError') return; // User clicked Cancel in OS picker
+            // Fall back to webkitdirectory if blocked by browser policy
+            waitingForFallbackPicker = true;
+            dirInput.value = '';
+            dirInput.click();
+          }
+          return;
+        }
+
+        // Fallback path (Safari/Firefox): show immediate indexing bar when dialog closes
+        waitingForFallbackPicker = true;
         dirInput.value = '';
         dirInput.click();
       });
 
+      window.addEventListener('focus', function () {
+        if (!waitingForFallbackPicker) return;
+        setTimeout(function () {
+          if (waitingForFallbackPicker && !state.scanning) {
+            showProgress(
+              'Browser is loading selected folder...',
+              null,
+              'Waiting for OS folder index (large repos may take a few seconds)',
+              '0 bytes uploaded (100% local)'
+            );
+          }
+        }, 120);
+      });
+
+      dirInput.addEventListener('cancel', function () {
+        waitingForFallbackPicker = false;
+        if (!state.scanning) hideProgress();
+      });
+
       dirInput.addEventListener('change', function () {
+        waitingForFallbackPicker = false;
         if (dirInput.files && dirInput.files.length > 0) {
           scanFileList(dirInput.files);
+        } else {
+          hideProgress();
         }
       });
 
