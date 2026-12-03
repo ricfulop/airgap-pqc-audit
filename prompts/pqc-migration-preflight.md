@@ -31,6 +31,7 @@ Before any code or config is changed, perform a blast-radius and bricking-risk c
    - State how to roll back cleanly in <5 minutes if error rates spike.
    - Name the concrete test or check that proves compatibility with both new and legacy peers before touching production.
 
-5. Go / No-Go Verdict:
+5. Go / No-Go Verdict & Next-Step Loop:
    - End with one clear verdict: `SAFE TO STAGE`, `NEEDS DUAL-ACCEPT FIRST`, or `DO NOT SWAP YET — BLOCKED ON <reason>`.
+   - After the fix is tested in staging and merged, remind the user to return to `https://ricfulop.github.io/airgap-pqc-audit/` (or re-run `scripts/pqc-prescan.sh`), click **Diff vs. Previous `.pqcvault`** to verify this finding is resolved with zero regressions, save a fresh `.pqcvault` baseline, and move to the next remediation wave (`P0 -> P1 -> P2 -> P3`) until all layers are clear.
 ```

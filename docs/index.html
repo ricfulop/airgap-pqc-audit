@@ -336,6 +336,58 @@
       border-radius: 6px;
     }
 
+    /* Guided Wave-by-Wave Roadmap */
+    .roadmap-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px 18px;
+      margin-bottom: 18px;
+    }
+    .roadmap-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      margin-bottom: 12px;
+    }
+    .roadmap-head h3 { margin: 0; font-size: 15px; }
+    .roadmap-head p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .wave-list {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 10px;
+    }
+    .wave-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .wave-card.current {
+      border-color: var(--accent);
+      box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.25);
+    }
+    .wave-card.done {
+      border-color: rgba(74, 222, 128, 0.35);
+      opacity: 0.85;
+    }
+    .wave-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .wave-desc { font-size: 12px; color: var(--muted); line-height: 1.45; }
+    .row-actions { margin-top: 8px; display: flex; gap: 6px; flex-wrap: wrap; }
+
     /* Share / Viral Bar */
     .share-card {
       margin-top: 26px;
@@ -618,6 +670,17 @@
         </div>
 
         <div id="diffBanner" class="alert info hidden"></div>
+
+        <div id="roadmapBox" class="roadmap-box hidden">
+          <div class="roadmap-head">
+            <div>
+              <h3 id="roadmapTitle">Your Step-by-Step Fix &amp; Re-Scan Plan</h3>
+              <p id="roadmapSub">Fix one layer at a time, save a .pqcvault baseline, then re-scan &amp; diff until every layer is clear.</p>
+            </div>
+            <button id="copyWaveBtn" class="btn xs" type="button">Copy Current Wave Fix Prompt</button>
+          </div>
+          <div id="waveList" class="wave-list"></div>
+        </div>
 
         <div class="toolbar">
           <div class="filters">
@@ -1243,8 +1306,124 @@
           keyAlert.classList.add('hidden');
         }
 
+        renderRoadmap(keys, p0, p1, p2, p3);
         renderTable();
       }
+
+      function getCurrentWave() {
+        var keys = state.privateKeys.length;
+        var p0 = state.findings.filter(function (f) { return f.tier === 'P0'; }).length;
+        var p1 = state.findings.filter(function (f) { return f.tier === 'P1'; }).length;
+        var p2 = state.findings.filter(function (f) { return f.tier === 'P2'; }).length;
+        var p3 = state.findings.filter(function (f) { return f.tier === 'P3'; }).length;
+        if (keys > 0) return { id: 'KEY', label: 'Wave 0 · Rotate Committed Keys', count: keys, next: p0 > 0 ? 'Wave 1 (P0)' : 'Wave 2 (P1)' };
+        if (p0 > 0) return { id: 'P0', label: 'Wave 1 · P0 Urgent (TLS / Long-Lived Secrets)', count: p0, next: p1 > 0 ? 'Wave 2 (P1)' : 'Wave 3 (P2)' };
+        if (p1 > 0) return { id: 'P1', label: 'Wave 2 · P1 256-bit ECC', count: p1, next: p2 > 0 ? 'Wave 3 (P2)' : 'Wave 4 (P3)' };
+        if (p2 > 0) return { id: 'P2', label: 'Wave 3 · P2 RSA / P-384+ Signing', count: p2, next: p3 > 0 ? 'Wave 4 (P3)' : 'Final Verification' };
+        if (p3 > 0) return { id: 'P3', label: 'Wave 4 · P3 Legacy Cleanup', count: p3, next: 'Final Clean Attestation' };
+        return { id: 'DONE', label: 'All Waves Clear', count: 0, next: 'Export Clean Attestation' };
+      }
+
+      function renderRoadmap(keys, p0, p1, p2, p3) {
+        var box = document.getElementById('roadmapBox');
+        var list = document.getElementById('waveList');
+        var title = document.getElementById('roadmapTitle');
+        var sub = document.getElementById('roadmapSub');
+        var copyWaveBtn = document.getElementById('copyWaveBtn');
+        var curr = getCurrentWave();
+
+        var totalRem = keys + p0 + p1 + p2 + p3;
+        var remainingWaves = (keys > 0 ? 1 : 0) + (p0 > 0 ? 1 : 0) + (p1 > 0 ? 1 : 0) + (p2 > 0 ? 1 : 0) + (p3 > 0 ? 1 : 0);
+
+        box.classList.remove('hidden');
+        if (totalRem === 0) {
+          title.textContent = 'All Layers Clear — Ready for Clean Attestation';
+          sub.textContent = '0 production findings detected. Export your CycloneDX CBOM attestation (.json) and save a .pqcvault baseline.';
+          copyWaveBtn.classList.add('hidden');
+        } else {
+          title.textContent = 'Your Step-by-Step Fix & Re-Scan Plan (' + remainingWaves + ' wave' + (remainingWaves === 1 ? '' : 's') + ', ' + totalRem + ' total items)';
+          sub.textContent = 'Start with ' + curr.label + ' (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + '). After fixing & testing in staging, return here to re-scan & diff your .pqcvault before starting ' + curr.next + '.';
+          copyWaveBtn.classList.remove('hidden');
+          copyWaveBtn.textContent = 'Copy ' + curr.id + ' Wave Fix Prompt (' + curr.count + ')';
+        }
+
+        var waves = [
+          { id: 'P0', name: 'Wave 1 · P0 Urgent', count: p0, desc: 'Fix TLS 1.3 hybrid ML-KEM & long-lived encrypted data (age/SOPS), then re-scan & diff.' },
+          { id: 'P1', name: 'Wave 2 · P1 256-bit ECC', count: p1, desc: 'Migrate P-256 / X25519 / Ed25519 via dual-accept or interim P-384, then re-scan & diff.' },
+          { id: 'P2', name: 'Wave 3 · P2 RSA / Signing', count: p2, desc: 'Widen DB/cookie budgets & prepare crypto-agility for ML-DSA, then re-scan & diff.' },
+          { id: 'P3', name: 'Wave 4 · P3 Cleanup', count: p3, desc: 'Replace security SHA-1/MD5 & bump AES-128 -> AES-256, then export clean attestation.' }
+        ];
+        if (keys > 0) {
+          waves.unshift({ id: 'KEY', name: 'Wave 0 · Committed Keys', count: keys, desc: 'Rotate committed non-test private keys immediately before any other step, then re-scan.' });
+        }
+
+        list.innerHTML = waves.map(function (w) {
+          var isCurr = curr.id === w.id;
+          var isDone = w.count === 0;
+          var cls = 'wave-card' + (isCurr ? ' current' : '') + (isDone ? ' done' : '');
+          var statusText = isDone
+            ? '<span style="color:var(--green);">✓ Clear</span>'
+            : (isCurr ? '<span style="color:var(--accent);">● Next (' + w.count + ')</span>' : '<span style="color:var(--muted);">' + w.count + ' queued</span>');
+          return '<div class="' + cls + '">' +
+            '<div><div class="wave-top"><span>' + esc(w.name) + '</span>' + statusText + '</div>' +
+            '<div class="wave-desc" style="margin-top:6px;">' + esc(w.desc) + '</div></div>' +
+          '</div>';
+        }).join('');
+      }
+
+      function buildSingleFindingFixPrompt(f) {
+        var curr = getCurrentWave();
+        return [
+          'Help me safely fix this single PQC audit finding WITHOUT bricking production.',
+          '',
+          'Finding:',
+          '- Tier: ' + f.tier,
+          '- Location: ' + f.location,
+          '- Signal: ' + f.signal,
+          '- Redacted snippet: ' + f.snippet,
+          '',
+          'Required step-by-step workflow:',
+          '1. PRE-FLIGHT CHECK (read-only first): Inspect all callers, DB column widths, 4 KB browser cookie/header limits, active sessions, and external counterparties touching this file/key. Give a Go/No-Go verdict (SAFE TO STAGE / NEEDS DUAL-ACCEPT FIRST / BLOCKED). Stop and warn me before editing if this could brick prod.',
+          '2. MINIMAL SAFE PATCH: If safe, draft the smallest backward-compatible change (widening schemas / enabling dual-accept or hybrid fallback first) plus a verification test proving both new and legacy paths work. Do NOT auto-merge or delete old decryption keys before re-encryption.',
+          '3. VERIFY & LOOP BACK: At the end of your reply, remind me to:',
+          '   (a) test the change in staging (and run scripts/check-tls-pqc.sh if TLS changed),',
+          '   (b) return to https://ricfulop.github.io/airgap-pqc-audit/ and re-scan this repo,',
+          '   (c) click "Diff vs. Previous .pqcvault" to confirm ' + f.location + ' is resolved and check how many ' + curr.id + ' items remain before moving to ' + curr.next + '.'
+        ].join('\n');
+      }
+
+      function buildWaveFixPrompt() {
+        var curr = getCurrentWave();
+        var items = state.findings.filter(function (f) { return f.tier === curr.id; }).slice(0, 25);
+        var list = items.map(function (f, idx) {
+          return (idx + 1) + '. [' + f.tier + '] ' + f.location + ' — ' + f.signal + ' (`' + f.snippet + '`)';
+        }).join('\n');
+
+        return [
+          'Help me execute ' + curr.label + ' safely, one small PR/step at a time, WITHOUT bricking production.',
+          '',
+          'Current wave findings (' + curr.count + ' total' + (curr.count > 25 ? ', showing first 25' : '') + '):',
+          list,
+          '',
+          'Rules:',
+          '1. Do NOT fix all findings in one giant commit. Group only tightly related items into small, independently testable steps.',
+          '2. For each step, run a pre-flight bricking check first (callers, DB column lengths, 4 KB cookie limits, dual-accept / hybrid fallback, 5-minute rollback plan). Warn me loudly before any risky change.',
+          '3. Include a concrete staging/test verification for each step.',
+          '4. After this wave is complete, explicitly instruct me to:',
+          '   - Return to https://ricfulop.github.io/airgap-pqc-audit/ and re-scan the project folder,',
+          '   - Click "Diff vs. Previous .pqcvault" to confirm ' + curr.id + ' is now 0 and no new regressions were introduced,',
+          '   - Save a fresh encrypted .pqcvault baseline, then proceed to ' + curr.next + ' and repeat until all waves are clear.'
+        ].join('\n');
+      }
+
+      document.getElementById('copyWaveBtn').addEventListener('click', function () {
+        var btn = this;
+        var prevLabel = btn.textContent;
+        navigator.clipboard.writeText(buildWaveFixPrompt()).then(function () {
+          btn.textContent = 'Copied Wave Fix Prompt ✓';
+          setTimeout(function () { btn.textContent = prevLabel; }, 2200);
+        });
+      });
 
       function renderTable() {
         var tbody = document.getElementById('findingsBody');
@@ -1261,14 +1440,29 @@
           return;
         }
 
-        tbody.innerHTML = rows.slice(0, 300).map(function (f) {
+        var visibleRows = rows.slice(0, 300);
+        tbody.innerHTML = visibleRows.map(function (f, idx) {
+          var fixBtn = f.isTest
+            ? ''
+            : '<div class="row-actions"><button class="btn secondary xs row-fix-btn" type="button" data-row-idx="' + idx + '">Copy Fix Prompt</button></div>';
           return '<tr>' +
             '<td><span class="pill ' + esc(f.tier) + '">' + esc(f.tier) + '</span></td>' +
             '<td><code>' + esc(f.location) + '</code></td>' +
             '<td><strong>' + esc(f.signal) + '</strong></td>' +
-            '<td><code>' + esc(f.snippet) + '</code><div style="margin-top:5px;color:var(--muted);font-size:12px;">' + esc(f.advice) + '</div></td>' +
+            '<td><code>' + esc(f.snippet) + '</code><div style="margin-top:5px;color:var(--muted);font-size:12px;">' + esc(f.advice) + '</div>' + fixBtn + '</td>' +
           '</tr>';
         }).join('');
+
+        tbody.querySelectorAll('.row-fix-btn').forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            var item = visibleRows[Number(btn.dataset.rowIdx)];
+            if (!item) return;
+            navigator.clipboard.writeText(buildSingleFindingFixPrompt(item)).then(function () {
+              btn.textContent = 'Copied Fix Prompt ✓';
+              setTimeout(function () { btn.textContent = 'Copy Fix Prompt'; }, 2000);
+            });
+          });
+        });
       }
 
       document.querySelectorAll('.chip').forEach(function (c) {
@@ -1319,7 +1513,9 @@
           'Use tiers P0 (long-lived encrypted data / key exchange / TLS without hybrid PQC), P1 (256-bit ECC: P-256, X25519, Ed25519, secp256k1), P2 (P-384+/RSA signatures & ecosystem-blocked), P3 (SHA-1/MD5/AES-128 cleanup). Include migration hazards (DB column sizes, 4 KB cookie limits, dual-accept order) so we do not brick production.',
           '',
           'Initial local pre-scan hits to verify first:',
-          summary || '(No direct regex hits — focus on runtime/TLS defaults, lockfiles, and out-of-repo infra.)'
+          summary || '(No direct regex hits — focus on runtime/TLS defaults, lockfiles, and out-of-repo infra.)',
+          '',
+          'End your report with a clear Wave-by-Wave remediation plan (Wave 1: P0 -> Wave 2: P1 -> Wave 3: P2 -> Wave 4: P3) stating how many fixes are in each wave, and remind me to return to https://ricfulop.github.io/airgap-pqc-audit/ after each wave to re-scan and click "Diff vs. Previous .pqcvault" until all layers are resolved.'
         ].join('\n');
       }
 
