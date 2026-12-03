@@ -1,0 +1,65 @@
+name: Sync Static Visitor Count
+
+on:
+  schedule:
+    - cron: "15 */2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+
+concurrency:
+  group: sync-visitor-count
+  cancel-in-progress: false
+
+jobs:
+  sync-visitors:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Fetch read-only total from hits.sh and bake into docs/index.html
+        run: |
+          python3 - << 'PY'
+          import json, pathlib, re, urllib.request
+
+          url = "https://hits.sh/api/urns/github.com/ricfulop/airgap-pqc-audit"
+          req = urllib.request.Request(url, headers={"User-Agent": "airgap-pqc-audit-stats-sync"})
+          with urllib.request.urlopen(req, timeout=15) as resp:
+              data = json.loads(resp.read().decode("utf-8"))
+
+          total = int(data.get("total", 0))
+          if total <= 0:
+              raise SystemExit(0)
+
+          path = pathlib.Path("docs/index.html")
+          html = path.read_text(encoding="utf-8")
+          pattern = r"(<!-- HITS_TOTAL -->)([^<]+)(<!-- /HITS_TOTAL -->)"
+          match = re.search(pattern, html)
+          assert match, "HITS_TOTAL marker not found in docs/index.html"
+
+          current = int(match.group(2).replace(",", "").strip())
+          if total <= current:
+              print(f"No increase (remote={total}, current={current}). Skipping update.")
+              raise SystemExit(0)
+
+          updated = re.sub(pattern, rf"\g<1>{total:,}\g<3>", html, count=1)
+          path.write_text(updated, encoding="utf-8")
+          print(f"Updated static visitor count: {current:,} -> {total:,}")
+          PY
+
+      - name: Commit, push, and trigger Pages rebuild if changed
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if git diff --quiet docs/index.html; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add docs/index.html
+          git commit -m "chore: sync static visitor count in offline scanner"
+          git push origin HEAD:main
+          gh api -X POST "repos/${GITHUB_REPOSITORY}/pages/builds" || true
