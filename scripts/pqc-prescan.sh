@@ -32,11 +32,12 @@ progress() {
   fi
 }
 
-search_code() {
+search_code() (
   local pattern="$1"
   local max_lines="${2:-120}"
+  cd "$TARGET"
   if [ "$HAS_RG" -eq 1 ]; then
-    rg -n --no-heading --color=never \
+    rg --no-config --hidden --no-ignore -n -o --with-filename --no-heading --color=never \
       --glob '!.git/**' \
       --glob '!node_modules/**' \
       --glob '!vendor/**' \
@@ -51,9 +52,9 @@ search_code() {
       --glob '!*.md' \
       --glob '!*.txt' \
       --glob '!*.rst' \
-      -e "$pattern" "$TARGET" 2>/dev/null | head -n "$max_lines" || true
+      -e "$pattern" . 2>/dev/null | sed -E 's/:[^:]*$//; s|^\./||' | awk '!seen[$0]++' | head -n "$max_lines" || true
   else
-    grep -rnE \
+    grep -rHnoIE \
       --exclude-dir=.git \
       --exclude-dir=node_modules \
       --exclude-dir=vendor \
@@ -68,13 +69,12 @@ search_code() {
       --exclude='*.md' \
       --exclude='*.txt' \
       --exclude='*.rst' \
-      "$pattern" "$TARGET" 2>/dev/null | head -n "$max_lines" || true
+      -e "$pattern" . 2>/dev/null | sed -E 's/:[^:]*$//; s|^\./||' | awk '!seen[$0]++' | head -n "$max_lines" || true
   fi
-}
+)
 
 redact_lines() {
   sed -E \
-    -e "s|$TARGET/||g" \
     -e 's/arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:[0-9]{12}:[^[:space:]"'"'"'`]*([A-Za-z0-9._-]{4})/arn:aws:...:****\1/g' \
     -e 's/(^|[^0-9])[0-9]{12}([^0-9]|$)/\1********0000\2/g' \
     -e 's/(^|[^0-9])(10\.[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}|192\.168\.[0-9]{1,3}\.[0-9]{1,3}|172\.(1[6-9]|2[0-9]|3[01])\.[0-9]{1,3}\.[0-9]{1,3})([^0-9]|$)/\1[redacted-ip]\4/g'
@@ -131,7 +131,7 @@ else
       info="$(openssl x509 -in "$f" -noout -text 2>/dev/null | grep -E 'Public Key Algorithm|Public-Key:|ASN1 OID:|Signature Algorithm:|Not After :' | tr '\n' ';' | sed 's/  */ /g' || true)"
       echo "- \`$rp\` — cert: \`${info:-unreadable}\`"
     elif [ "$HAS_SSH_KEYGEN" -eq 1 ] && printf '%s\n' "$rp" | grep -qE '\.pub$|authorized_keys$'; then
-      info="$(ssh-keygen -lf "$f" 2>/dev/null | tr '\n' ';' || true)"
+      info="$(ssh-keygen -lf "$f" 2>/dev/null | awk '$1 ~ /^[0-9]+$/ && $2 ~ /^(SHA256|MD5):[A-Za-z0-9+\/:=]+$/ {print $1, $2}' | tr '\n' ';' || true)"
       echo "- \`$rp\` — ssh: \`${info:-unreadable}\`"
     else
       echo "- \`$rp\`"
@@ -159,9 +159,9 @@ fi
 echo
 
 progress "Step 4/5: Scanning source & configs for asymmetric crypto / 256-bit ECC / TLS / KMS..."
-echo "## 4. High-Signal Asymmetric Crypto, 256-bit ECC, TLS, JWT & KMS Matches (docs excluded, redacted, capped at 120 lines)"
+echo "## 4. High-Signal Asymmetric Crypto, 256-bit ECC, TLS, JWT & KMS Matches (locations only, docs excluded, capped at 120 matches)"
 echo '```text'
-MATCHES="$(search_code 'P-256|prime256v1|secp256r1|secp256k1|X25519|Ed25519|ES256|EdDSA|RS256|RS384|RS512|PS256|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P256|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|ssl_ciphers|ssl_ecdh_curve|CurvePreferences|CipherSuites|TLSv1\.2|TLS_1_2|ML-KEM|ML-DSA|X25519MLKEM768|cosign|sigstore|age1[a-z0-9]{10,}' 120)"
+MATCHES="$(search_code 'P-256|prime256v1|secp256r1|secp256k1|X25519|Ed25519|(SigningMethod)?(ES256|ES384|ES512|EdDSA|RS256|RS384|RS512|PS256|PS384|PS512)|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P256|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|ssl_ciphers|ssl_ecdh_curve|CurvePreferences|CipherSuites|TLSv1\.2|TLS_1_2|ML-KEM|ML-DSA|X25519MLKEM768|cosign|sigstore|age1[a-z0-9]{10,}' 120)"
 if [ -n "$MATCHES" ]; then
   printf '%s\n' "$MATCHES" | redact_lines
 else
@@ -171,7 +171,7 @@ echo '```'
 echo
 
 progress "Step 5/5: Scanning for legacy hashes & ciphers (SHA-1 / MD5 / AES-128)..."
-echo "## 5. Legacy Symmetric & Hash Matches (SHA-1 / MD5 / AES-128 / 3DES / RC4 — redacted, capped at 80 lines)"
+echo "## 5. Legacy Symmetric & Hash Matches (locations only, capped at 80 matches)"
 echo '```text'
 LEGACY="$(search_code 'SHA-?1|sha1|MD5|md5|AES[-_]?128|aes-128|3DES|DES-EDE|RC4|AES/.*ECB' 80)"
 if [ -n "$LEGACY" ]; then

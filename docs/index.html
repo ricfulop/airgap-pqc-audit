@@ -763,7 +763,7 @@
         </div>
       </div>
       <p class="subtitle">
-        Check your code for the <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039420/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and-c/" target="_blank" rel="noopener">NSA/CISA December 2026 post-quantum cryptography advisory</a> and fix it step by step without breaking production.
+        Check your code for the <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and-c/" target="_blank" rel="noopener">NSA/CISA December 2026 post-quantum cryptography advisory</a> and fix it step by step without breaking production.
       </p>
       <div class="byline">
         Written with ♡ by <strong>Ric Fulop</strong> at MIT Center for Bits and Atoms and General Flash from Cambridge, MA 🇺🇸. Stay frosty.
@@ -852,7 +852,7 @@
             <ol>
               <li>Open your AI coding tool (<strong>Claude Code, Cursor, Codex, Lovable, Bolt, or Replit</strong>) in a new chat.</li>
               <li>Paste (<code>Cmd+V</code> on Mac or <code>Ctrl+V</code> on Windows) and press <strong>Enter</strong>. The prompt instructs the AI to work on an isolated branch and never touch live production secrets.</li>
-              <li>Once the fix is applied and tested, come right back to this tab and click <strong>Re-Scan &amp; Verify Fix</strong> to confirm the wave is clear.</li>
+              <li>Once the fix is applied and tested, come right back to this tab and click <strong>Re-Scan &amp; Verify Fix</strong> to compare detected patterns with the previous scan.</li>
             </ol>
           </div>
         </div>
@@ -889,7 +889,7 @@
           <div class="roadmap-head">
             <div>
               <h3 id="roadmapTitle">Your Step-by-Step Fix &amp; Re-Scan Plan</h3>
-              <p id="roadmapSub">Fix one wave at a time on a clean branch, test safely, then re-scan here until every wave is clear.</p>
+              <p id="roadmapSub">Test each wave in staging and re-scan to compare detected patterns.</p>
             </div>
           </div>
           <div id="waveList" class="wave-list"></div>
@@ -897,7 +897,7 @@
 
         <details id="advancedDrawer" class="advanced-drawer">
           <summary>
-            <span>Advanced: Encrypted Vault, Security Audit &amp; Compliance Exports ▾</span>
+            <span>Advanced: Vault, Audit Prompt &amp; Scan Exports ▾</span>
             <span class="hint">.pqcvault · CycloneDX CBOM · Full ZDR Audit Prompt · Markdown</span>
           </summary>
           <div class="advanced-body">
@@ -922,7 +922,7 @@
             <button class="chip" data-filter="TEST" type="button">Test Fixtures (<span id="fTest">0</span>)</button>
             <button class="chip" data-filter="DOCS" type="button">Docs / Notes (<span id="fDocs">0</span>)</button>
           </div>
-          <div class="tiny-note" style="margin:0;">Never commit downloaded reports to Git.</div>
+          <div class="tiny-note" style="margin:0;">Review project paths before sharing reports.</div>
         </div>
 
         <div class="table-wrap">
@@ -932,7 +932,7 @@
                 <th style="width:72px;">Tier</th>
                 <th style="width:260px;">Location</th>
                 <th style="width:185px;">What Was Found</th>
-                <th>Redacted Snippet &amp; Safe Next Step</th>
+                <th>Review Guidance</th>
               </tr>
             </thead>
             <tbody id="findingsBody"></tbody>
@@ -1075,7 +1075,7 @@
           <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/safe-migration-playbook.md" target="_blank" rel="noopener">Safe Migration Playbook</a> ·
           <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/verifiable-migration.md" target="_blank" rel="noopener">Verifiable Migration &amp; Vault Guide</a> ·
           <a href="https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/mit-guidelines.md" target="_blank" rel="noopener">MIT Lab Guidelines</a> ·
-          <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039411/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/" target="_blank" rel="noopener">NSA Advisory (Dec 2026)</a> ·
+          <a href="https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/" target="_blank" rel="noopener">NSA Advisory (Dec 2026)</a> ·
           <a href="https://www.cisa.gov/quantum" target="_blank" rel="noopener">CISA PQC Initiative</a> ·
           <a href="https://csrc.nist.gov/pubs/ir/8547/final" target="_blank" rel="noopener">NIST IR 8547</a> ·
           <a href="https://words.filippo.io/nsa-advisory/" target="_blank" rel="noopener">Filippo Valsorda Analysis</a>
@@ -1527,6 +1527,7 @@
       var DOC_PATH = /\.(md|markdown|mdx|txt|rst|adoc)$/i;
       var BINARY_EXT = /\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|tar|tgz|woff2?|ttf|eot|mp4|mp3|mov|exe|dll|so|dylib|class|jar|wasm|pyc|db|sqlite)$/i;
       var MAX_BYTES = 1500000;
+      var MAX_ZIP_INPUT_BYTES = 100 * 1024 * 1024;
       var MAX_ZIP_TOTAL_BYTES = 80 * 1024 * 1024;
       var MAX_ZIP_ENTRIES = 15000;
 
@@ -1546,13 +1547,13 @@
         {
           tier: 'P1',
           name: '256-bit ECC (P-256 / X25519 / Ed25519 / secp256k1)',
-          re: /\b(P-256|prime256v1|secp256r1|secp256k1|X25519|Ed25519|ES256|EdDSA|ECC_NIST_P256|ecdsa-sha2-nistp256|ssh-ed25519)\b/,
-          advice: 'Flagged by Dec 2026 advisory analysis. Move to hybrid PQC or interim P-384/RSA-3072+ using dual-accept rollout.'
+          re: /\b(P-256|prime256v1|secp256r1|secp256k1|X25519|Ed25519|(?:SigningMethod)?(?:ES256|EdDSA)|ECC_NIST_P256|ecdsa-sha2-nistp256|ssh-ed25519)\b/,
+          advice: 'Identify whether this is signing or key exchange. For JWTs, check DB field lengths and 4 KB cookie budgets before planning ML-DSA. For key exchange, evaluate protocol-supported hybrid ML-KEM.'
         },
         {
           tier: 'P2',
           name: 'RSA / Larger ECC / Diffie-Hellman / Signing',
-          re: /\b(RS256|RS384|RS512|PS256|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|cosign|sigstore|ssh-rsa)\b/,
+          re: /\b((?:SigningMethod)?(?:ES384|ES512|RS256|RS384|RS512|PS256|PS384|PS512)|RSA_2048|RSA_3072|RSA_4096|ECC_NIST_P384|ECDSA|ECDH|Diffie-Hellman|cosign|sigstore|ssh-rsa)\b/,
           advice: 'Check DB column widths and 4 KB browser cookie limits before planning ML-DSA migration.'
         },
         {
@@ -1566,6 +1567,9 @@
       var state = {
         repoName: '',
         scannedFiles: 0,
+        omissions: 0,
+        source: '',
+        scope: '',
         findings: [],
         testFindings: [],
         docFindings: [],
@@ -1574,7 +1578,7 @@
         scanning: false,
         cancelled: false,
         lastDirHandle: null,
-        sessionBaselines: {}
+        sessionBaselines: Object.create(null)
       };
 
       var progressBox = document.getElementById('progressBox');
@@ -1626,19 +1630,13 @@
         }
       });
 
-      function redact(line) {
-        var s = line.trim().slice(0, 140);
-        s = s.replace(/arn:aws[a-z-]*:[a-z0-9-]+:[a-z0-9-]*:\d{12}:[^\s"'`]+/gi, function (m) {
-          return 'arn:aws:...:****' + m.slice(-4);
-        });
-        s = s.replace(/\b\d{12}\b/g, '********0000');
-        s = s.replace(/\b(10\.\d{1,3}\.\d{1,3}\.\d{1,3}|192\.168\.\d{1,3}\.\d{1,3}|172\.(1[6-9]|2\d|3[01])\.\d{1,3}\.\d{1,3})\b/g, '[redacted-ip]');
-        return s;
-      }
-
       function resetScanData() {
         state.repoName = '';
         state.scannedFiles = 0;
+        state.omissions = 0;
+        state.source = '';
+        state.scope = '';
+        document.getElementById('diffBanner').classList.add('hidden');
         state.findings = [];
         state.testFindings = [];
         state.docFindings = [];
@@ -1647,51 +1645,59 @@
         document.getElementById('copyNextTip').classList.add('hidden');
       }
 
-      function findingKey(f) {
-        return f.tier + '|' + f.location + '|' + f.signal;
+      function scanComplete() {
+        return state.source === 'scan' && !state.cancelled && state.scannedFiles > 0 && state.omissions === 0;
       }
 
-      function loadSessionBaseline(repoName) {
-        if (!repoName) return null;
-        if (state.sessionBaselines[repoName]) return state.sessionBaselines[repoName];
+      function findingKey(f) {
+        return JSON.stringify([f.tier, f.location.replace(/:\d+$/, ''), f.signal, f.algorithm || '']);
+      }
+
+      function baselineKey() {
+        return 'airgap-pqc-v1.0.1:' + state.scope + ':' + state.repoName;
+      }
+
+      function loadSessionBaseline() {
+        var key = baselineKey();
+        if (state.sessionBaselines[key]) return state.sessionBaselines[key];
         try {
-          var raw = sessionStorage.getItem('airgap-pqc-baseline:' + repoName);
+          var raw = sessionStorage.getItem(key);
           if (raw) return JSON.parse(raw);
         } catch (_) {}
         return null;
       }
 
-      function saveSessionBaseline(repoName, findings) {
-        if (!repoName) return;
+      function saveSessionBaseline() {
+        var key = baselineKey();
         var snap = {
           timestamp: new Date().toLocaleTimeString(),
-          keys: findings.map(findingKey)
+          keys: state.findings.map(findingKey)
         };
-        state.sessionBaselines[repoName] = snap;
+        state.sessionBaselines[key] = snap;
         try {
-          sessionStorage.setItem('airgap-pqc-baseline:' + repoName, JSON.stringify(snap));
+          sessionStorage.setItem(key, JSON.stringify(snap));
         } catch (_) {}
       }
 
-      function showAutoSessionDiff(prevSnap, currFindings) {
+      function showFindingDiff(label, previousKeys) {
         var banner = document.getElementById('diffBanner');
-        if (!prevSnap || !prevSnap.keys) {
-          banner.classList.add('hidden');
-          return;
-        }
-        var prevSet = new Set(prevSnap.keys);
-        var currSet = new Set(currFindings.map(findingKey));
-        var resolved = 0, added = 0, unchanged = 0;
-        prevSet.forEach(function (k) { if (currSet.has(k)) unchanged++; else resolved++; });
-        currSet.forEach(function (k) { if (!prevSet.has(k)) added++; });
-
-        banner.className = added > 0 ? 'alert warn' : 'alert success';
-        banner.classList.remove('hidden');
-        banner.innerHTML =
-          '<strong>Automatic Progress Check (vs. your ' + esc(prevSnap.timestamp) + ' scan):</strong> ' +
-          '<span style="color:var(--green);font-weight:700;">' + resolved + ' fixed</span> · ' +
-          '<span style="color:' + (added > 0 ? 'var(--red)' : 'var(--muted)') + ';font-weight:700;">' + added + ' new</span> · ' +
-          '<span>' + unchanged + ' remaining</span>.';
+        var previous = new Map();
+        previousKeys.forEach(function (key) { previous.set(key, (previous.get(key) || 0) + 1); });
+        var added = 0, unchanged = 0;
+        state.findings.map(findingKey).forEach(function (key) {
+          var count = previous.get(key) || 0;
+          if (count) {
+            previous.set(key, count - 1);
+            unchanged++;
+          } else {
+            added++;
+          }
+        });
+        var absent = 0;
+        previous.forEach(function (count) { absent += count; });
+        banner.className = added > 0 ? 'alert warn' : 'alert info';
+        banner.textContent = label + ': ' + absent + ' no longer detected · ' + added + ' newly detected · ' +
+          unchanged + ' still detected. Compare the same project and input scope. Verify changes in staging.';
       }
 
       // --- Pure-JS Zero-Dependency ZIP Reader (Store + Deflate via native DecompressionStream) ---
@@ -1699,12 +1705,9 @@
         if (typeof DecompressionStream !== 'function') {
           throw new Error('Your browser does not support built-in ZIP decompression. Please unzip the file first and drop the folder.');
         }
-        var ds = new DecompressionStream('deflate-raw');
-        var writer = ds.writable.getWriter();
-        writer.write(compressed);
-        writer.close();
+        var stream = new Blob([compressed]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
         var chunks = [];
-        var reader = ds.readable.getReader();
+        var reader = stream.getReader();
         var totalLen = 0;
         while (true) {
           var part = await reader.read();
@@ -1729,6 +1732,7 @@
         showProgress('Reading ' + zipFile.name + ' locally...', null, 'Parsing ZIP index', '0 bytes uploaded (100% local)');
         await yieldToUI();
 
+        if (zipFile.size > MAX_ZIP_INPUT_BYTES) throw new Error('ZIP exceeds 100 MiB. Unzip it locally and scan its source folder.');
         var buf = await zipFile.arrayBuffer();
         var bytes = new Uint8Array(buf);
         var view = new DataView(buf);
@@ -1755,14 +1759,16 @@
 
         var decoder = new TextDecoder('utf-8', { fatal: false });
         var out = [];
+        var omissions = 0;
         var ptr = cdOffset;
         var totalDecompressed = 0;
         var lastYield = performance.now();
 
         for (var idx = 0; idx < totalEntries; idx++) {
           if (state.cancelled) break;
-          if (ptr + 46 > len || view.getUint32(ptr, true) !== 0x02014b50) break;
+          if (ptr + 46 > eocd || view.getUint32(ptr, true) !== 0x02014b50) throw new Error('ZIP directory is incomplete. Scan the extracted folder instead.');
 
+          var flags = view.getUint16(ptr + 8, true);
           var method = view.getUint16(ptr + 10, true);
           var compSize = view.getUint32(ptr + 20, true);
           var uncompSize = view.getUint32(ptr + 24, true);
@@ -1770,39 +1776,47 @@
           var extraLen = view.getUint16(ptr + 30, true);
           var commentLen = view.getUint16(ptr + 32, true);
           var localHeaderOffset = view.getUint32(ptr + 42, true);
+          if (ptr + 46 + nameLen + extraLen + commentLen > eocd) throw new Error('ZIP directory entry is incomplete.');
           var nameBytes = bytes.subarray(ptr + 46, ptr + 46 + nameLen);
           var rel = decoder.decode(nameBytes).replace(/^\/+/, '');
           ptr += 46 + nameLen + extraLen + commentLen;
 
           if (!rel || rel.endsWith('/')) continue;
           if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) continue;
-          if (uncompSize > MAX_BYTES || compSize > MAX_BYTES) continue;
           var baseName = rel.split('/').pop() || rel;
-          if (/lock/i.test(baseName) && uncompSize > 300000) continue;
-          if (method !== 0 && method !== 8) continue;
+          if (uncompSize > MAX_BYTES || compSize > MAX_BYTES || exceedsFileLimit(baseName, uncompSize) ||
+              (method !== 0 && method !== 8) || (flags & 1)) {
+            omissions++;
+            continue;
+          }
 
-          if (localHeaderOffset + 30 > len || view.getUint32(localHeaderOffset, true) !== 0x04034b50) continue;
+          if (localHeaderOffset + 30 > cdOffset || view.getUint32(localHeaderOffset, true) !== 0x04034b50) {
+            omissions++;
+            continue;
+          }
           var lhNameLen = view.getUint16(localHeaderOffset + 26, true);
           var lhExtraLen = view.getUint16(localHeaderOffset + 28, true);
           var dataStart = localHeaderOffset + 30 + lhNameLen + lhExtraLen;
           var dataEnd = dataStart + compSize;
-          if (dataEnd > len) continue;
-
-          totalDecompressed += uncompSize;
-          if (totalDecompressed > MAX_ZIP_TOTAL_BYTES) break;
+          if (dataEnd > cdOffset) {
+            omissions++;
+            continue;
+          }
 
           var rawSlice = bytes.subarray(dataStart, dataEnd);
           var fileBytes = null;
           try {
-            if (method === 0) {
-              fileBytes = rawSlice;
-            } else {
-              fileBytes = await inflateRawBytes(rawSlice);
-            }
-          } catch (_) {
+            fileBytes = method === 0 ? rawSlice : await inflateRawBytes(rawSlice);
+          } catch (_) {}
+          if (!fileBytes || fileBytes.byteLength !== uncompSize) {
+            omissions++;
             continue;
           }
-          if (!fileBytes) continue;
+          totalDecompressed += fileBytes.byteLength;
+          if (totalDecompressed > MAX_ZIP_TOTAL_BYTES) {
+            omissions++;
+            break;
+          }
 
           (function (capturedBytes, capturedRel, capturedName) {
             out.push({
@@ -1820,13 +1834,34 @@
             await yieldToUI();
           }
         }
-        return out;
+        return { files: out, omissions: omissions };
+      }
+
+      function exceedsFileLimit(name, size) {
+        return size > MAX_BYTES || (/lock/i.test(name) && size > 300000);
+      }
+
+      function observedAlgorithm(token) {
+        var name = token.replace(/^SigningMethod/, '');
+        if (/^(ES256|ES384|ES512)$/.test(name)) return 'ECDSA ' + name;
+        if (/^(RS|PS)(256|384|512)$/.test(name)) return 'RSA ' + name;
+        if (/^(P-256|prime256v1|secp256r1|ECC_NIST_P256|ecdsa-sha2-nistp256)$/.test(name)) return 'P-256';
+        if (/^(Ed25519|ssh-ed25519)$/.test(name)) return 'Ed25519';
+        if (/^sha-?1$/i.test(name)) return 'SHA-1';
+        if (/^aes[-_]?128$/i.test(name)) return 'AES-128';
+        if (/^(X25519|secp256k1|ECC_NIST_P384|RSA_(2048|3072|4096)|EdDSA|ECDSA|ECDH|Diffie-Hellman|MD5|3DES|DES-EDE|RC4|AES\/ECB)$/i.test(name)) {
+          return name;
+        }
+        return '';
       }
 
       async function scanFileList(files, opts) {
         opts = opts || {};
         var prevRepoHint = opts.repoName || '';
         resetScanData();
+        state.source = opts.sample ? 'sample' : 'scan';
+        state.scope = opts.scope || 'folder';
+        state.omissions = opts.omissions || 0;
         state.cancelled = false;
         setBusy(true);
         document.getElementById('results').classList.add('hidden');
@@ -1839,8 +1874,11 @@
           if (state.cancelled) break;
           var f = files[i];
           var rel = f.webkitRelativePath || f._relPath || f.name;
-          if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel) || f.size > MAX_BYTES) continue;
-          if (/lock/i.test(f.name) && f.size > 300000) continue;
+          if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) continue;
+          if (exceedsFileLimit(f.name, f.size)) {
+            state.omissions++;
+            continue;
+          }
           valid.push({ file: f, rel: rel });
           if (i % 250 === 0 && performance.now() - lastYield > 50) {
             showProgress('Filtering files locally...', null, valid.length + ' scannable of ' + (i + 1) + ' checked', rel);
@@ -1857,7 +1895,7 @@
           state.repoName = 'selected-folder';
         }
 
-        var prevBaseline = loadSessionBaseline(state.repoName);
+        var prevBaseline = opts.sample ? null : loadSessionBaseline();
 
         var total = valid.length;
         showProgress('Scanning ' + total.toLocaleString() + ' files locally (0 bytes uploaded)...', 0, '0 / ' + total.toLocaleString() + ' files · 0 findings', '');
@@ -1867,23 +1905,24 @@
         for (var j = 0; j < total; j++) {
           if (state.cancelled) break;
           var item = valid[j];
-          state.scannedFiles++;
           var isTest = TEST_PATH.test(item.rel);
           var isDoc = DOC_PATH.test(item.rel);
           var text = '';
           try {
             text = await item.file.text();
           } catch (_) {
+            state.omissions++;
             continue;
           }
+          state.scannedFiles++;
 
           // Check private key header WITHOUT printing key contents
-          if (!isDoc && /BEGIN [A-Z0-9 ]*PRIVATE KEY/.test(text)) {
+          var keyHeader = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/.exec(text);
+          if (keyHeader) {
             var entry = {
               tier: 'KEY',
-              location: item.rel + ':1',
+              location: item.rel + ':' + (text.slice(0, keyHeader.index).split('\n').length),
               signal: 'PRIVATE KEY HEADER DETECTED',
-              snippet: '[Private key contents hidden]',
               advice: isTest ? 'Appears to be a test fixture; confirm it is never used in production.' : 'ROTATE IMMEDIATELY if this is a real private key. Removing it in a later commit does not erase Git history.',
               isTest: isTest,
               isDoc: false
@@ -1897,17 +1936,21 @@
           } else {
             var lines = text.split(/\r?\n/);
             var fileHits = 0;
-            for (var ln = 0; ln < lines.length && fileHits < 25; ln++) {
+            for (var ln = 0; ln < lines.length; ln++) {
+              if (fileHits >= 25) {
+                state.omissions++;
+                break;
+              }
               var line = lines[ln];
-              if (line.length > 600) continue;
               for (var r = 0; r < RULES.length; r++) {
                 var rule = RULES[r];
-                if (rule.re.test(line)) {
+                var match = rule.re.exec(line);
+                if (match) {
                   var hit = {
                     tier: rule.tier,
                     location: item.rel + ':' + (ln + 1),
                     signal: rule.name,
-                    snippet: redact(line),
+                    algorithm: observedAlgorithm(match[0]),
                     advice: isDoc ? 'Documentation or text mention only (excluded from production score).' : rule.advice,
                     isTest: isTest,
                     isDoc: isDoc
@@ -1920,7 +1963,6 @@
                     state.findings.push(hit);
                   }
                   fileHits++;
-                  break;
                 }
               }
             }
@@ -1946,13 +1988,18 @@
         setBusy(false);
         var status = document.getElementById('statusBar');
         status.classList.remove('hidden');
-        status.textContent = state.cancelled
-          ? 'Scan cancelled after ' + state.scannedFiles.toLocaleString() + ' of ' + total.toLocaleString() + ' files (showing partial results).'
-          : 'Done. Scanned ' + state.scannedFiles.toLocaleString() + ' files in "' + state.repoName + '" locally in your browser (0 network requests).';
-
-        if (!state.cancelled) {
-          showAutoSessionDiff(prevBaseline, state.findings);
-          saveSessionBaseline(state.repoName, state.findings);
+        status.className = 'alert ' + (scanComplete() || opts.sample ? 'info' : 'warn');
+        status.textContent = (opts.sample ? 'Sample scan. ' : '') +
+          'Read ' + state.scannedFiles.toLocaleString() + ' files locally. ' +
+          (state.cancelled ? 'Scan cancelled. ' : '') +
+          (state.omissions ? state.omissions.toLocaleString() + ' omissions from read failures or scan limits. ' : '') +
+          (state.scannedFiles === 0 ? 'No eligible files were read. ' : '') +
+          'Checks are limited to supported patterns in eligible files.';
+        if (scanComplete()) {
+          if (prevBaseline && Array.isArray(prevBaseline.keys)) {
+            showFindingDiff('Compared with the ' + prevBaseline.timestamp + ' scan', prevBaseline.keys);
+          }
+          saveSessionBaseline();
         }
         renderResults();
       }
@@ -1967,7 +2014,7 @@
           P3: state.findings.filter(function (f) { return f.tier === 'P3'; }).length
         };
         var defs = [
-          { id: 'KEY', shortName: 'Wave 0 (Leaked Keys)', label: 'Wave 0 · Rotate Committed Keys', branch: 'pqc/wave0-rotate-keys', desc: 'Rotate committed non-test private keys immediately before any other step, then re-scan.' },
+          { id: 'KEY', shortName: 'Wave 0 (Leaked Keys)', label: 'Wave 0 · Review Detected Keys', branch: 'pqc/wave0-rotate-keys', desc: 'Verify whether detected key material was exposed and rotate real keys before other changes.' },
           { id: 'P0', shortName: 'Wave 1 (P0 Urgent)', label: 'Wave 1 · P0 Urgent (TLS / Long-Lived Secrets)', branch: 'pqc/wave1-p0-tls-secrets', desc: 'Enable TLS 1.3 hybrid ML-KEM with classical fallback and protect long-lived age/SOPS secrets.' },
           { id: 'P1', shortName: 'Wave 2 (P1 256-bit ECC)', label: 'Wave 2 · P1 256-bit ECC', branch: 'pqc/wave2-p1-ecc', desc: 'Migrate P-256 / X25519 / Ed25519 via dual-accept or interim P-384 without breaking active logins.' },
           { id: 'P2', shortName: 'Wave 3 (P2 RSA / Signing)', label: 'Wave 3 · P2 RSA / Signing', branch: 'pqc/wave3-p2-signing', desc: 'Widen DB columns and cookie budgets ahead of ML-DSA signing support.' },
@@ -1989,10 +2036,10 @@
       function getCurrentWave() {
         var plan = getWavePlan();
         if (plan.active.length === 0) {
-          return { id: 'DONE', label: 'All Waves Clear', branch: '', count: 0, next: 'Print or Save Clean Attestation', totalWaves: 0 };
+          return { id: 'DONE', label: 'No Findings Detected', branch: '', count: 0, next: 'Print or Save Scan Report', totalWaves: 0 };
         }
         var curr = plan.active[0];
-        var nextWave = plan.active.length > 1 ? plan.active[1].shortName : 'Final Clean Attestation';
+        var nextWave = plan.active.length > 1 ? plan.active[1].shortName : 'Final Staging Verification';
         return {
           id: curr.id,
           label: curr.label,
@@ -2043,11 +2090,17 @@
         var vSub = document.getElementById('verdictSub');
         var copyWaveBtn = document.getElementById('copyWaveBtn');
 
-        if (totalRem === 0) {
-          vCard.className = 'verdict-card green';
-          vBadge.textContent = 'ALL CLEAR';
-          vTitle.textContent = '0 production cryptography issues found in ' + state.repoName;
-          vSub.textContent = 'Your scanned code looks clean. You can print a 1-page executive PDF, save an encrypted .pqcvault baseline, or check your hosting settings in the 5-Minute Owner Checklist.';
+        copyWaveBtn.classList.toggle('hidden', totalRem === 0);
+        if (state.source === 'snapshot' || (state.source === 'scan' && !scanComplete())) {
+          vCard.className = 'verdict-card amber';
+          vBadge.textContent = state.source === 'snapshot' ? 'SAVED REPORT' : 'INCOMPLETE SCAN';
+          vTitle.textContent = totalRem + ' findings in the available results';
+          vSub.textContent = 'Run a complete scan of the current project before comparing findings. Check runtime dependencies and hosted services separately.';
+        } else if (totalRem === 0) {
+          vCard.className = 'verdict-card amber';
+          vBadge.textContent = 'NO DIRECT MATCHES';
+          vTitle.textContent = 'No supported production patterns matched in ' + state.repoName;
+          vSub.textContent = 'Review runtime crypto defaults, dependencies, and hosted services separately.';
           copyWaveBtn.classList.add('hidden');
         } else if (keys > 0 || p0 > 0) {
           vCard.className = 'verdict-card red';
@@ -2059,14 +2112,14 @@
         } else if (p1 > 0 || p2 > 0) {
           vCard.className = 'verdict-card amber';
           vBadge.textContent = 'PLANNED UPDATES';
-          vTitle.textContent = 'No urgent emergency — ' + totalRem + ' item' + (totalRem === 1 ? '' : 's') + ' to modernize in ' + curr.totalWaves + ' round' + (curr.totalWaves === 1 ? '' : 's');
+          vTitle.textContent = 'Review ' + totalRem + ' item' + (totalRem === 1 ? '' : 's') + ' to modernize in ' + curr.totalWaves + ' round' + (curr.totalWaves === 1 ? '' : 's');
           vSub.textContent = 'Start with ' + curr.label + '. Our fix prompt works on a clean branch and checks database/cookie limits first so your live app stays online.';
           copyWaveBtn.classList.remove('hidden');
           copyWaveBtn.textContent = 'Copy Step 1 Fix Instructions (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
         } else {
           vCard.className = 'verdict-card green';
-          vBadge.textContent = 'LOOKING STRONG';
-          vTitle.textContent = 'Only ' + p3 + ' minor legacy cleanup item' + (p3 === 1 ? '' : 's') + ' left';
+          vBadge.textContent = 'REVIEW LEGACY MATCHES';
+          vTitle.textContent = 'Only ' + p3 + ' legacy crypto match' + (p3 === 1 ? '' : 'es');
           vSub.textContent = 'No urgent P0/P1 findings detected. Clean up remaining SHA-1/MD5/AES-128 items when convenient, then re-scan.';
           copyWaveBtn.classList.remove('hidden');
           copyWaveBtn.textContent = 'Copy Cleanup Fix Instructions (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
@@ -2119,7 +2172,6 @@
           '- Tier: ' + f.tier,
           '- Location: ' + f.location,
           '- Signal: ' + f.signal,
-          '- Redacted snippet: ' + f.snippet,
           '',
           'Required safety & step-by-step workflow:',
           '1. ISOLATE FIRST: Create and switch to a clean git branch (e.g., `' + branchName + '`) before editing any file. Never push directly to `main`, never print or read `.env.production` / real production secrets, and never point commands at production databases or live KMS keys.',
@@ -2128,7 +2180,7 @@
           '4. VERIFY & LOOP BACK: At the end of your reply, remind me to:',
           '   (a) test the change in staging (and run `scripts/check-tls-pqc.sh --strict` if TLS changed),',
           '   (b) return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix",',
-          '   (c) confirm `' + f.location + '` is resolved with 0 new issues before moving to ' + curr.next + '.'
+          '   (c) confirm the expected change at `' + f.location + '` in staging and review any new scan findings before moving to ' + curr.next + '.'
         ].join('\n');
       }
 
@@ -2136,7 +2188,7 @@
         var curr = getCurrentWave();
         var items = state.findings.filter(function (f) { return f.tier === curr.id; }).slice(0, 25);
         var list = items.map(function (f, idx) {
-          return (idx + 1) + '. [' + f.tier + '] ' + f.location + ' — ' + f.signal + ' (`' + f.snippet + '`)';
+          return (idx + 1) + '. [' + f.tier + '] ' + f.location + ' — ' + f.signal;
         }).join('\n');
 
         return [
@@ -2152,8 +2204,8 @@
           '4. PROVE IT WORKS (ZERO-TRUST VERIFICATION): Add or run an independent deterministic verification check proving both new and legacy clients/data keep working (round-trip differential/property tests, DB/4 KB cookie size-bound checks via schema assertions or Kani/Verus/CBMC, TLA+ state-machine invariants for critical dual-accept key rollovers, NIST ACVP KAT vectors, and `scripts/check-tls-pqc.sh --strict` for TLS).',
           '5. CLOSE THE LOOP: At the end of your reply, remind me to:',
           '   - Test in staging first (never straight to production),',
-          '   - Return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix" to confirm ' + curr.id + ' is now 0 with zero new regressions,',
-          '   - Proceed to ' + curr.next + ' once this wave is confirmed clear.'
+          '   - Return to https://ricfulop.github.io/airgap-pqc-audit/ and click "Re-Scan & Verify Fix" to compare observed ' + curr.id + ' findings and review coverage,',
+          '   - Proceed to ' + curr.next + ' after staging verification.'
         ].join('\n');
       }
 
@@ -2164,18 +2216,18 @@
         return [
           'Hi — I ran an offline post-quantum cryptography (PQC) readiness check on `' + (state.repoName || 'our project') + '` using airgap-pqc-audit (100% local in-browser scan, zero code uploaded).',
           '',
-          'Summary counts (no secrets included):',
-          '- Committed non-test private keys: ' + plan.counts.KEY,
+          'Summary of source pattern matches:',
+          '- Non-test private key headers: ' + plan.counts.KEY,
           '- P0 (Urgent TLS / long-lived encrypted data): ' + plan.counts.P0,
           '- P1 (256-bit ECC: P-256 / X25519 / Ed25519): ' + plan.counts.P1,
           '- P2 (RSA / P-384+ signing): ' + plan.counts.P2,
           '- P3 (Legacy SHA-1 / MD5 / AES-128 cleanup): ' + plan.counts.P3,
-          '- Total actionable items: ' + total + (curr.totalWaves > 0 ? ' across ' + curr.totalWaves + ' wave(s), starting with ' + curr.label : ' (All Clear)'),
+          '- Total actionable items: ' + total + (curr.totalWaves > 0 ? ' across ' + curr.totalWaves + ' wave(s), starting with ' + curr.label : ' (no direct matches)'),
           '',
           'Recommended safe workflow so we do not break production:',
           '1. Work in a clean, credential-free clone or git worktree with one branch per wave: https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/isolated-upgrade-workflow.md',
           '2. Run the anti-bricking pre-flight check (DB columns, 4 KB cookie limits, dual-accept rollout) before editing: https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/safe-migration-playbook.md',
-          '3. After each wave lands in staging, re-scan at https://ricfulop.github.io/airgap-pqc-audit/ to confirm the wave is clear.'
+          '3. After each wave lands in staging, re-scan at https://ricfulop.github.io/airgap-pqc-audit/ to compare detected patterns with the previous scan.'
         ].join('\n');
       }
 
@@ -2233,7 +2285,7 @@
             '<td><span class="pill ' + esc(f.tier) + '">' + esc(f.tier) + '</span></td>' +
             '<td><code>' + esc(f.location) + '</code></td>' +
             '<td><strong>' + esc(f.signal) + '</strong></td>' +
-            '<td><code>' + esc(f.snippet) + '</code><div style="margin-top:5px;color:var(--muted);font-size:12px;">' + esc(f.advice) + '</div>' + fixBtn + '</td>' +
+            '<td><div style="margin-top:5px;color:var(--muted);font-size:12px;">' + esc(f.advice) + '</div>' + fixBtn + '</td>' +
           '</tr>';
         }).join('');
 
@@ -2261,7 +2313,8 @@
           '# PQC Local Browser Pre-Scan Report',
           '',
           '- **Project:** `' + state.repoName + '`',
-          '- **Files scanned:** ' + state.scannedFiles,
+          '- **Files read:** ' + state.scannedFiles,
+          '- **Coverage:** ' + scanCoverage(),
           '- **Non-test private keys:** ' + plan.counts.KEY,
           '- **Actionable findings:** P0=' + plan.counts.P0 +
             ', P1=' + plan.counts.P1 +
@@ -2273,11 +2326,12 @@
           '',
           '## Findings',
           '',
-          '| Tier | Location | Signal | Redacted Snippet |',
-          '| --- | --- | --- | --- |'
+          '| Tier | Location | Signal |',
+          '| --- | --- | --- |'
         ];
         state.findings.slice(0, 200).forEach(function (f) {
-          lines.push('| ' + f.tier + ' | `' + f.location + '` | ' + f.signal + ' | `' + f.snippet.replace(/\|/g, '\\|') + '` |');
+          var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
+          lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
         });
         return lines.join('\n') + '\n';
       }
@@ -2299,7 +2353,7 @@
           'Initial local pre-scan hits to verify first:',
           summary || '(No direct regex hits — focus on runtime/TLS defaults, lockfiles, and out-of-repo infra.)',
           '',
-          'End your report with a clear Wave-by-Wave remediation plan (Wave 0: Keys -> Wave 1: P0 -> Wave 2: P1 -> Wave 3: P2 -> Wave 4: P3) stating how many fixes are in each wave, remind me to work in an isolated git branch per wave without production credentials, and tell me to return to https://ricfulop.github.io/airgap-pqc-audit/ after each wave to click "Re-Scan & Verify Fix" until all layers are clear.'
+          'End your report with a clear Wave-by-Wave remediation plan (Wave 0: Keys -> Wave 1: P0 -> Wave 2: P1 -> Wave 3: P2 -> Wave 4: P3) stating how many fixes are in each wave, remind me to work in an isolated git branch per wave without production credentials, and tell me to return to https://ricfulop.github.io/airgap-pqc-audit/ after each wave to click "Re-Scan & Verify Fix" and review the scan coverage.'
         ].join('\n');
       }
 
@@ -2319,40 +2373,58 @@
         URL.revokeObjectURL(url);
       }
 
-      function buildCbomAttestation() {
-        var plan = getWavePlan();
-        var counts = {
-          committedKeys: plan.counts.KEY,
-          P0: plan.counts.P0,
-          P1: plan.counts.P1,
-          P2: plan.counts.P2,
-          P3: plan.counts.P3,
-          testFixtures: state.testFindings.length,
-          docMentions: state.docFindings.length
+      function scanCoverage() {
+        if (state.source === 'sample') return 'synthetic sample';
+        if (state.source === 'snapshot') return 'saved report';
+        return scanComplete() ? 'completed within scanner scope' : 'incomplete';
+      }
+
+      function buildScanSnapshot() {
+        return {
+          format: 'airgap-pqc-scan',
+          version: 1,
+          project: state.repoName,
+          timestamp: new Date().toISOString(),
+          scope: state.scope,
+          coverage: scanCoverage(),
+          complete: scanComplete(),
+          filesRead: state.scannedFiles,
+          omissions: state.omissions,
+          findings: state.findings.map(function (f) {
+            return { tier: f.tier, location: f.location, signal: f.signal, algorithm: f.algorithm || '' };
+          })
         };
+      }
+
+      function buildCbom() {
+        var scan = buildScanSnapshot();
+        var assets = new Map();
+        scan.findings.forEach(function (finding) {
+          if (!finding.algorithm) return;
+          if (!assets.has(finding.algorithm)) assets.set(finding.algorithm, new Set());
+          assets.get(finding.algorithm).add(finding.location);
+        });
         return {
           bomFormat: 'CycloneDX',
           specVersion: '1.6',
           version: 1,
           metadata: {
-            timestamp: new Date().toISOString(),
-            tools: [{ name: 'airgap-pqc-audit', vendor: 'MIT Center for Bits and Atoms / General Flash' }],
-            component: { type: 'application', name: state.repoName || 'scanned-project' }
+            timestamp: scan.timestamp,
+            tools: { components: [{ type: 'application', name: 'airgap-pqc-audit', version: '1.0.1' }] },
+            component: { type: 'application', name: scan.project || 'scanned-project' }
           },
-          attestation: {
-            mode: 'read-only-offline',
-            filesScanned: state.scannedFiles,
-            summaryCounts: counts,
-            p0Clear: counts.committedKeys === 0 && counts.P0 === 0
-          },
-          findings: state.findings.map(function (f) {
+          components: Array.from(assets, function (entry) {
             return {
-              tier: f.tier,
-              location: f.location,
-              signal: f.signal,
-              redactedSnippet: f.snippet
+              type: 'cryptographic-asset',
+              name: entry[0],
+              description: 'Source pattern observation requiring manual verification.',
+              cryptoProperties: { assetType: 'algorithm' },
+              properties: Array.from(entry[1], function (location) {
+                return { name: 'airgap-pqc-audit:observation-location', value: location };
+              })
             };
-          })
+          }),
+          properties: [{ name: 'airgap-pqc-audit:scan', value: JSON.stringify(scan) }]
         };
       }
 
@@ -2402,7 +2474,7 @@
         var salt = crypto.getRandomValues(new Uint8Array(16));
         var iv = crypto.getRandomValues(new Uint8Array(12));
         var key = await deriveVaultKey(pass, salt);
-        var payload = JSON.stringify(buildCbomAttestation());
+        var payload = JSON.stringify(buildScanSnapshot());
         var ct = new Uint8Array(await crypto.subtle.encrypt({ name: 'AES-GCM', iv: iv }, key, new TextEncoder().encode(payload)));
         var envelope = {
           format: 'airgap-pqc-vault',
@@ -2432,10 +2504,31 @@
           if (!pass) return null;
           var key = await deriveVaultKey(pass, b64Decode(raw.salt));
           var pt = await crypto.subtle.decrypt({ name: 'AES-GCM', iv: b64Decode(raw.iv) }, key, b64Decode(raw.ciphertext));
-          return JSON.parse(new TextDecoder().decode(pt));
+          raw = JSON.parse(new TextDecoder().decode(pt));
         }
-        if (raw.findings) return raw;
-        throw new Error('Unrecognized vault or attestation file.');
+        if (raw.bomFormat === 'CycloneDX' && Array.isArray(raw.properties)) {
+          var embedded = raw.properties.find(function (p) { return p.name === 'airgap-pqc-audit:scan'; });
+          if (embedded) raw = JSON.parse(embedded.value);
+        }
+        if (!Array.isArray(raw.findings)) throw new Error('Unrecognized scan report.');
+        return {
+          project: String(raw.project || (raw.metadata && raw.metadata.component && raw.metadata.component.name) || ''),
+          timestamp: String(raw.timestamp || (raw.metadata && raw.metadata.timestamp) || ''),
+          scope: String(raw.scope || ''),
+          complete: raw.format === 'airgap-pqc-scan' && raw.version === 1 && raw.complete === true,
+          filesRead: Number(raw.filesRead || (raw.attestation && raw.attestation.filesScanned) || 0),
+          findings: raw.findings.map(function (f) {
+            if (!f || typeof f.location !== 'string') throw new Error('Invalid finding.');
+            var knownRule = RULES.find(function (rule) { return rule.tier === f.tier; });
+            return {
+              tier: f.tier === 'KEY' ? 'KEY' : knownRule ? knownRule.tier : 'P2',
+              location: f.location,
+              signal: f.tier === 'KEY' ? 'PRIVATE KEY HEADER DETECTED' : knownRule ? knownRule.name : 'Finding',
+              algorithm: typeof f.algorithm === 'string' ? observedAlgorithm(f.algorithm.replace(/^(ECDSA|RSA) /, '')) : '',
+              advice: knownRule ? knownRule.advice : 'Review the referenced location locally.'
+            };
+          })
+        };
       }
 
       var openVaultInput = document.getElementById('openVaultInput');
@@ -2452,26 +2545,15 @@
           if (!data) return;
           resetScanData();
           state.lastDirHandle = null;
-          state.repoName = (data.metadata && data.metadata.component && data.metadata.component.name) || openVaultInput.files[0].name;
-          state.scannedFiles = (data.attestation && data.attestation.filesScanned) || 0;
-          state.findings = (data.findings || []).map(function (f) {
-            return {
-              tier: f.tier || 'P2',
-              location: f.location || 'unknown',
-              signal: f.signal || 'Finding',
-              snippet: f.redactedSnippet || f.snippet || '',
-              advice: f.advice || 'Loaded from encrypted .pqcvault snapshot.',
-              isTest: false,
-              isDoc: false
-            };
-          });
+          state.source = 'snapshot';
+          state.repoName = data.project || openVaultInput.files[0].name;
+          state.scannedFiles = data.filesRead;
+          state.findings = data.findings;
           state.privateKeys = state.findings.filter(function (f) { return f.tier === 'KEY'; });
-          document.getElementById('diffBanner').classList.add('hidden');
           var status = document.getElementById('statusBar');
           status.className = 'alert info';
           status.classList.remove('hidden');
-          status.textContent = 'Decrypted ' + openVaultInput.files[0].name + ' locally (saved ' +
-            ((data.metadata && data.metadata.timestamp) || 'unknown date') + ', 0 network requests).';
+          status.textContent = 'Opened saved report locally (' + (data.timestamp || 'unknown date') + ').';
           renderResults();
         } catch (err) {
           showStatusError('Could not open vault file: ' + (err && err.message ? err.message : 'wrong passphrase or corrupted file.'));
@@ -2490,19 +2572,11 @@
           var prev = await readVaultOrAttestationFile(vaultInput.files[0]);
           if (!prev) return;
 
-          var prevSet = new Set((prev.findings || []).map(findingKey));
-          var currSet = new Set(state.findings.map(findingKey));
-          var resolved = 0, added = 0, unchanged = 0;
-          prevSet.forEach(function (k) { if (currSet.has(k)) unchanged++; else resolved++; });
-          currSet.forEach(function (k) { if (!prevSet.has(k)) added++; });
-
-          var banner = document.getElementById('diffBanner');
-          banner.className = added > 0 ? 'alert warn' : 'alert success';
-          banner.classList.remove('hidden');
-          banner.innerHTML = '<strong>Vault Baseline Diff (vs. ' + esc((prev.metadata && prev.metadata.timestamp) || 'previous scan') + '):</strong> ' +
-            '<span style="color:var(--green);font-weight:700;">' + resolved + ' fixed</span> · ' +
-            '<span style="color:' + (added > 0 ? 'var(--red)' : 'var(--muted)') + ';font-weight:700;">' + added + ' new</span> · ' +
-            '<span>' + unchanged + ' remaining</span>.';
+          if (!scanComplete() || !prev.complete || prev.project !== state.repoName || prev.scope !== state.scope) {
+            showStatusError('Comparison requires a completed current scan and a v1.0.1 or newer baseline from the same project and input scope.');
+            return;
+          }
+          showFindingDiff('Compared with the ' + (prev.timestamp || 'saved') + ' baseline', prev.findings.map(findingKey));
         } catch (_) {
           showStatusError('Could not decrypt or parse vault file (wrong passphrase or corrupted file).');
         }
@@ -2510,8 +2584,8 @@
 
       document.getElementById('cbomBtn').addEventListener('click', function () {
         downloadText(
-          'airgap-pqc-attestation-' + (state.repoName || 'repo') + '.json',
-          JSON.stringify(buildCbomAttestation(), null, 2),
+          'airgap-pqc-cbom-' + (state.repoName || 'repo') + '.json',
+          JSON.stringify(buildCbom(), null, 2),
           'application/json'
         );
       });
@@ -2543,11 +2617,9 @@
             if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) continue;
             try {
               var f = await entry.getFile();
-              if (f.size <= MAX_BYTES && !(/lock/i.test(f.name) && f.size > 300000)) {
-                f._relPath = rel;
-                out.push(f);
-              }
-            } catch (_) {}
+              f._relPath = rel;
+              out.push(f);
+            } catch (_) { tracker.omissions++; }
             if (out.length % 25 === 0 || performance.now() - tracker.lastYield > 55) {
               showProgress(
                 'Discovering files in ' + (dirHandle.name || 'folder') + '...',
@@ -2577,7 +2649,7 @@
         await yieldToUI();
 
         var collected = [];
-        var tracker = { lastYield: performance.now() };
+        var tracker = { lastYield: performance.now(), omissions: 0 };
         await walkDirectoryHandle(rootHandle, folderName + '/', collected, tracker);
 
         if (state.cancelled) {
@@ -2589,16 +2661,7 @@
           status.textContent = 'Scan cancelled during folder discovery.';
           return;
         }
-        if (collected.length > 0) {
-          await scanFileList(collected, { repoName: folderName });
-        } else {
-          hideProgress();
-          setBusy(false);
-          var st = document.getElementById('statusBar');
-          st.className = 'alert info';
-          st.classList.remove('hidden');
-          st.textContent = 'No scannable text/config files found in ' + folderName + '.';
-        }
+        await scanFileList(collected, { repoName: folderName, omissions: tracker.omissions });
       }
 
       async function openFolderPicker() {
@@ -2608,6 +2671,8 @@
             var rootHandle = await window.showDirectoryPicker({ mode: 'read' });
             await scanDirectoryHandle(rootHandle);
           } catch (err) {
+            hideProgress();
+            setBusy(false);
             if (err && err.name === 'AbortError') return;
             waitingForFallbackPicker = true;
             dirInput.value = '';
@@ -2627,7 +2692,7 @@
         setBusy(true);
         document.getElementById('results').classList.add('hidden');
         try {
-          var virtualFiles = await extractZipToVirtualFiles(zipFile);
+          var extracted = await extractZipToVirtualFiles(zipFile);
           if (state.cancelled) {
             hideProgress();
             setBusy(false);
@@ -2638,13 +2703,7 @@
             return;
           }
           var repoHint = zipFile.name.replace(/\.zip$/i, '');
-          if (virtualFiles.length > 0) {
-            await scanFileList(virtualFiles, { repoName: repoHint });
-          } else {
-            hideProgress();
-            setBusy(false);
-            showStatusError('No scannable source or config files were found inside ' + zipFile.name + '.');
-          }
+          await scanFileList(extracted.files, { repoName: repoHint, scope: 'zip', omissions: extracted.omissions });
         } catch (err) {
           hideProgress();
           setBusy(false);
@@ -2665,9 +2724,9 @@
       });
 
       zipInput.addEventListener('change', function () {
-        if (zipInput.files && zipInput.files[0]) {
-          handleZipFile(zipInput.files[0]);
-        }
+        var zipFile = zipInput.files && zipInput.files[0];
+        zipInput.value = '';
+        if (zipFile) handleZipFile(zipFile);
       });
 
       // Clicking or pressing Enter/Space anywhere on the dropzone opens the folder picker (Bug #1 fix)
@@ -2692,6 +2751,8 @@
             return;
           } catch (_) {
             state.lastDirHandle = null;
+            hideProgress();
+            setBusy(false);
           }
         }
         openFolderPicker();
@@ -2741,12 +2802,10 @@
           if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) return;
           await new Promise(function (resolve) {
             entry.file(function (f) {
-              if (f.size <= MAX_BYTES) {
-                f._relPath = rel;
-                out.push(f);
-              }
+              f._relPath = rel;
+              out.push(f);
               resolve();
-            }, function () { resolve(); });
+            }, function () { tracker.omissions++; resolve(); });
           });
           if (out.length % 40 === 0 && performance.now() - tracker.lastYield > 60) {
             showProgress('Discovering files in dropped folder...', null, out.length.toLocaleString() + ' files found so far', rel);
@@ -2760,7 +2819,7 @@
           var readAll = async function () {
             if (state.cancelled) return;
             var batch = await new Promise(function (resolve) {
-              reader.readEntries(resolve, function () { resolve([]); });
+              reader.readEntries(resolve, function () { tracker.omissions++; resolve([]); });
             });
             if (!batch || batch.length === 0) return;
             for (var i = 0; i < batch.length; i++) {
@@ -2794,7 +2853,7 @@
         showProgress('Discovering files in dropped folder...', null, '0 files found so far', 'Skipping .git, node_modules, vendor, binaries...');
         await yieldToUI();
         var collected = [];
-        var tracker = { lastYield: performance.now() };
+        var tracker = { lastYield: performance.now(), omissions: 0 };
         for (var i = 0; i < items.length; i++) {
           if (state.cancelled) break;
           var entry = items[i].webkitGetAsEntry && items[i].webkitGetAsEntry();
@@ -2803,6 +2862,7 @@
           } else if (items[i].getAsFile) {
             var f = items[i].getAsFile();
             if (f) collected.push(f);
+            else if (items[i].kind === 'file') tracker.omissions++;
           }
         }
         if (state.cancelled) {
@@ -2814,12 +2874,8 @@
           status.textContent = 'Scan cancelled during folder discovery.';
           return;
         }
-        if (collected.length > 0) {
-          scanFileList(collected);
-        } else {
-          hideProgress();
-          setBusy(false);
-        }
+        var root = items.length === 1 && collected.length && collected[0]._relPath && collected[0]._relPath.includes('/') ? collected[0]._relPath.split('/')[0] : '';
+        await scanFileList(collected, { repoName: root, omissions: tracker.omissions });
       });
 
       // --- Share / Viral Buttons (Zero Scan Data Included) ---
@@ -2845,80 +2901,23 @@
       // --- Demo Button ---
       demoBtn.addEventListener('click', function (e) {
         e.stopPropagation();
-        resetScanData();
+        if (state.scanning) return;
         state.lastDirHandle = null;
-        state.repoName = 'acme-research-portal (demo)';
-        state.scannedFiles = 148;
-        state.findings = [
-          {
-            tier: 'P0',
-            location: 'infra/terraform/alb.tf:19',
-            signal: 'Legacy TLS / Hardcoded Curve Policy',
-            snippet: 'ssl_policy = "ELBSecurityPolicy-2016-08"',
-            advice: 'Verify TLS 1.3 + hybrid ML-KEM (X25519MLKEM768) with classical fallback; test in staging first.'
-          },
-          {
-            tier: 'P0',
-            location: '.sops.yaml:4',
-            signal: 'Secrets-at-Rest (age / SOPS / SealedSecrets)',
-            snippet: 'age: age1ql3z7hjy54pw3hyww5ayyfg7zqgvc7w3j2elw8zmrj2kg5sfn9aqmcac8p',
-            advice: 'age uses X25519 by default. Keep old decryption keys decrypt-only until every file is re-encrypted.'
-          },
-          {
-            tier: 'P1',
-            location: 'internal/auth/jwt.go:28',
-            signal: '256-bit ECC (P-256 / X25519 / Ed25519 / secp256k1)',
-            snippet: 'token := jwt.NewWithClaims(jwt.SigningMethodES256, claims)',
-            advice: 'Flagged by Dec 2026 advisory analysis. Check 4 KB cookie size before moving to ML-DSA; use ES384 interim.'
-          },
-          {
-            tier: 'P1',
-            location: 'infra/terraform/kms.tf:14',
-            signal: '256-bit ECC (P-256 / X25519 / Ed25519 / secp256k1)',
-            snippet: 'customer_master_key_spec = "ECC_NIST_P256" # arn:aws:...:****a9f2',
-            advice: 'Move to hybrid PQC or interim ECC_NIST_P384 using dual-verify rollout.'
-          },
-          {
-            tier: 'P2',
-            location: 'internal/webhooks/verify.go:19',
-            signal: 'RSA / Larger ECC / Diffie-Hellman / Signing',
-            snippet: 'alg := "RS256" // external OIDC provider',
-            advice: 'Blocked on external party; track vendor roadmap and do not enforce unilaterally.'
-          },
-          {
-            tier: 'P3',
-            location: 'internal/crypto/export.go:63',
-            signal: 'Legacy Hash / Cipher (SHA-1 / MD5 / AES-128 / 3DES / RC4)',
-            snippet: 'cipherMode := "AES-128-GCM"',
-            advice: 'Move AES-128 to AES-256 with versioned headers so older exports remain readable.'
-          }
-        ];
-        state.testFindings = [
-          {
-            tier: 'KEY',
-            location: 'test/fixtures/localhost.key:1',
-            signal: 'PRIVATE KEY HEADER DETECTED',
-            snippet: '[Private key contents hidden]',
-            advice: 'Appears to be a test fixture; confirm it is never used in prod.',
-            isTest: true
-          }
-        ];
-        state.docFindings = [
-          {
-            tier: 'P0',
-            location: 'README.md:14',
-            signal: 'Legacy TLS / Hardcoded Curve Policy',
-            snippet: 'Note: legacy TLSv1.2 support was deprecated last quarter.',
-            advice: 'Documentation or text mention only (excluded from production score).',
-            isDoc: true
-          }
-        ];
-        document.getElementById('diffBanner').classList.add('hidden');
-        var status = document.getElementById('statusBar');
-        status.className = 'alert info';
-        status.classList.remove('hidden');
-        status.textContent = 'Loaded sample scan (148 files). Drop your own folder or .zip above to scan locally.';
-        renderResults();
+        var sampleFiles = [
+          ['infra/terraform/alb.tf', 19, 'ssl_policy = "ELBSecurityPolicy-2016-08"'],
+          ['.sops.yaml', 4, 'sops:'],
+          ['internal/auth/jwt.go', 28, 'token := jwt.NewWithClaims(jwt.SigningMethodES256, claims)'],
+          ['infra/terraform/kms.tf', 14, 'customer_master_key_spec = "ECC_NIST_P256"'],
+          ['internal/webhooks/verify.go', 19, 'alg := "RS256"'],
+          ['internal/crypto/export.go', 63, 'cipherMode := "AES-128-GCM"'],
+          ['test/fixtures/localhost.key', 1, '-----BEGIN EC ' + 'PRIVATE KEY-----\nSAMPLE-ONLY\n-----END EC PRIVATE KEY-----'],
+          ['README.md', 14, 'Note: legacy TLSv1.2 support was deprecated last quarter.']
+        ].map(function (entry) {
+          var file = new File(['\n'.repeat(entry[1] - 1), entry[2]], entry[0].split('/').pop());
+          file._relPath = entry[0];
+          return file;
+        });
+        scanFileList(sampleFiles, { repoName: 'acme-research-portal (demo)', sample: true });
       });
     })();
   </script>

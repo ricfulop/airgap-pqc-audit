@@ -62,32 +62,35 @@ echo "# Live TLS PQC & Fallback Check"
 echo
 echo "- **Target:** \`${HOST}:${PORT}\`"
 echo "- **Checked (UTC):** \`$(date -u '+%Y-%m-%dT%H:%M:%SZ')\`"
+echo "- **Scope:** Negotiation with this client; use separate certificate identity and client compatibility checks."
 echo "- **Local OpenSSL:** \`${OPENSSL_VER}\` (\`${OPENSSL_BIN}\`)"
 echo
 
 # 1. Probe hybrid X25519MLKEM768
 echo "## 1. Hybrid Post-Quantum Key Exchange (X25519MLKEM768)"
-HYBRID_OUT="$(printf '' | "$OPENSSL_BIN" s_client -connect "${HOST}:${PORT}" -servername "$HOST" -tls1_3 -groups X25519MLKEM768 2>&1 || true)"
+HYBRID_RC=0
+HYBRID_OUT="$("$OPENSSL_BIN" s_client -connect "${HOST}:${PORT}" -servername "$HOST" -tls1_3 -groups X25519MLKEM768 </dev/null 2>&1)" || HYBRID_RC=$?
 if printf '%s\n' "$HYBRID_OUT" | grep -qiE 'unknown group|invalid group|Error setting groups'; then
   echo "- **Status:** \`UNVERIFIED (local OpenSSL lacks X25519MLKEM768)\`"
   echo "- **How to test:** Upgrade to OpenSSL 3.5+ (e.g., \`brew install openssl@3\` on macOS or \`docker run --rm alpine:edge sh -c 'apk add -q openssl && openssl s_client -connect ${HOST}:${PORT} -servername ${HOST} -tls1_3 -groups X25519MLKEM768'\`)."
   FAILED=1
-elif printf '%s\n' "$HYBRID_OUT" | grep -qi 'Peer Temp Key:.*X25519MLKEM768\|Server Temp Key:.*X25519MLKEM768\|Negotiated TLS1.3 group:.*X25519MLKEM768'; then
+elif [ "$HYBRID_RC" -eq 0 ] && printf '%s\n' "$HYBRID_OUT" | grep -qiE '(Peer Temp Key:|Server Temp Key:|Negotiated TLS1\.3 group:)[[:space:]]*X25519MLKEM768([,[:space:]]|$)'; then
   GROUP_LINE="$(printf '%s\n' "$HYBRID_OUT" | grep -iE 'Temp Key:|Negotiated TLS1\.3 group:' | head -n 1 | sed 's/^[[:space:]]*//')"
   echo "- **Status:** \`PASS\` — Hybrid PQC negotiated (\`${GROUP_LINE}\`)"
 else
-  echo "- **Status:** \`NOT ENABLED\` — Server did not negotiate \`X25519MLKEM768\`."
+  echo "- **Status:** \`NOT ENABLED\` — Probe did not verify \`X25519MLKEM768\`."
   FAILED=1
 fi
 echo
 
 # 2. Probe classical fallback (don't brick older clients)
 echo "## 2. Classical Fallback Check (Anti-Bricking)"
-FALLBACK_OUT="$(printf '' | "$OPENSSL_BIN" s_client -connect "${HOST}:${PORT}" -servername "$HOST" -groups X25519:P-384:P-256 2>&1 || true)"
-if printf '%s\n' "$FALLBACK_OUT" | grep -qE 'Protocol *: *TLSv1|New, TLSv1'; then
-  PROTO="$(printf '%s\n' "$FALLBACK_OUT" | grep -E 'Protocol *:' | head -n 1 | sed 's/^[[:space:]]*//' || true)"
-  CIPHER="$(printf '%s\n' "$FALLBACK_OUT" | grep -E 'Cipher *:|Cipher is ' | head -n 1 | sed 's/^[[:space:]]*//' || true)"
-  echo "- **Status:** \`PASS\` — Classical fallback works (\`${PROTO:-TLSv1.x}\`; \`${CIPHER:-negotiated}\`)"
+FALLBACK_RC=0
+FALLBACK_OUT="$("$OPENSSL_BIN" s_client -brief -connect "${HOST}:${PORT}" -servername "$HOST" -groups X25519:P-384:P-256 </dev/null 2>&1)" || FALLBACK_RC=$?
+PROTO="$(printf '%s\n' "$FALLBACK_OUT" | awk '/^Protocol version: TLSv/ {print $3; exit}')"
+CIPHER="$(printf '%s\n' "$FALLBACK_OUT" | awk '/^Ciphersuite: [[:alnum:]]/ && $2 != "NONE" && $2 != "0000" {print $2; exit}')"
+if [ "$FALLBACK_RC" -eq 0 ] && [ -n "$PROTO" ] && [ -n "$CIPHER" ]; then
+  printf -- '- **Status:** `PASS` — Classical fallback negotiated (`%s`, `%s`).\n' "$PROTO" "$CIPHER"
 else
   echo "- **Status:** \`WARN\` — Classical fallback handshake failed; verify older clients are not bricked."
   FAILED=1

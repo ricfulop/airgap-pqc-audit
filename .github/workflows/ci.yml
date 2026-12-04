@@ -20,28 +20,45 @@ jobs:
       - name: Run shellcheck
         run: shellcheck scripts/pqc-prescan.sh scripts/check-tls-pqc.sh
 
-      - name: Smoke-test pqc-prescan.sh (read-only + redaction + doc exclusion)
+      - name: Smoke-test pqc-prescan.sh (read-only, metadata-only, docs excluded)
         run: |
           ./scripts/pqc-prescan.sh . > /tmp/prescan-smoke.md
           grep -q "## 1. Runtime, Container & Lockfile Inventory" /tmp/prescan-smoke.md
           grep -q "## 2. Key, Certificate & SSH Files" /tmp/prescan-smoke.md
           TMPDIR_TEST="$(mktemp -d)"
-          printf 'key = "ECC_NIST_P256" # arn:aws:kms:us-east-1:123456789012:key/abcd-ef99 host=10.24.8.15 acct=987654321098\n' > "$TMPDIR_TEST/kms.tf"
+          printf 'key = "ECC_NIST_P256" # arn:aws:kms:us-east-1:123456789012:key/abcd-ef99 host=10.24.8.15 acct=987654321098 password=FAKE_AUDIT_CREDENTIAL\n' > "$TMPDIR_TEST/kms.tf"
           printf '# Docs\nMentions TLSv1.2 and SHA-1 only in markdown\n' > "$TMPDIR_TEST/README.md"
+          printf 'JWT_ALG=RS256\n' > "$TMPDIR_TEST/.env"
           OUT="$(./scripts/pqc-prescan.sh "$TMPDIR_TEST")"
           rm -rf "$TMPDIR_TEST"
-          ! printf '%s\n' "$OUT" | grep -Fq '123456789012'
-          ! printf '%s\n' "$OUT" | grep -Fq '987654321098'
-          ! printf '%s\n' "$OUT" | grep -Fq '10.24.8.15'
-          ! printf '%s\n' "$OUT" | grep -Fq 'README.md'
-          printf '%s\n' "$OUT" | grep -Fq 'arn:aws:...:****ef99'
-          printf '%s\n' "$OUT" | grep -Fq '[redacted-ip]'
+          if printf '%s\n' "$OUT" | grep -Eq '123456789012|987654321098|10[.]24[.]8[.]15|README[.]md|FAKE_AUDIT_CREDENTIAL'; then
+            exit 1
+          fi
+          printf '%s\n' "$OUT" | grep -Fx 'kms.tf:1'
+          printf '%s\n' "$OUT" | grep -Fx '.env:1'
           git status --porcelain | (! grep .)
+
+      - name: Test strict TLS probe
+        run: python3 tests/tls-probe.py
 
   verify-web-and-docs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Verify scanner behavior and CycloneDX schema
+        run: |
+          node tests/browser-scan.cjs
+          python -m pip install jsonschema==4.25.1
+          node tests/browser-scan.cjs --cbom | python tests/validate-cbom.py
 
       - name: Verify offline CSP, OG metadata, and inline JS syntax in docs/index.html
         run: |

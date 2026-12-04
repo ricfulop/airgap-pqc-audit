@@ -6,7 +6,7 @@
 [![Mode: Read-Only & Offline](https://img.shields.io/badge/Mode-Read--Only%20%26%20Offline-brightgreen.svg)](#quickstart-3-step-safe-workflow)
 [![Standards: NIST FIPS 203 / 204](https://img.shields.io/badge/NIST-FIPS%20203%20%7C%20204-purple.svg)](#priority-tiers-used-across-this-kit)
 
-**Air-gapped, read-only Post-Quantum Cryptography (PQC) audit prompts, offline browser & CLI scanners, encrypted local vault + baseline diffing, CycloneDX CBOM attestations, live TLS PQC probe, and "don't brick your app" verifiable migration playbooks.**
+**Air-gapped, read-only Post-Quantum Cryptography (PQC) audit prompts, offline browser & CLI scanners, encrypted local vault + baseline diffing, CycloneDX CBOM exports, live TLS PQC probe, and "don't brick your app" verifiable migration playbooks.**
 
 > **Non-technical or want a 10-second scan with zero install?**
 > Open the **[100% Offline In-Browser Scanner & 5-Minute Owner Checklist](https://ricfulop.github.io/airgap-pqc-audit/)** — enforces CSP `connect-src 'none'` (zero bytes ever leave your computer), includes a traffic-light scorecard, encrypted `.pqcvault` snapshots & burn-down diffs, CycloneDX CBOM export, and a no-code checklist for Cloudflare, Vercel, Shopify, AWS, Google Workspace, and MIT labs.
@@ -17,10 +17,10 @@
 
 ## Why This Exists
 
-In **December 2026**, the [NSA](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039411/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/), [CISA](https://www.cisa.gov/quantum), and [ONCD](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4039420/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and-c/) issued an urgent advisory (*"Immediate Actions to Push Toward Post-Quantum"*), backed by a joint statement from Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI, and Oracle, pushing organizations to accelerate migration off classical asymmetric cryptography—especially **256-bit elliptic curves (`P-256`, `X25519`, `Ed25519`, `secp256k1`)**—toward **hybrid [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final)** (FIPS 203) and **[ML-DSA](https://csrc.nist.gov/pubs/fips/204/final)** (FIPS 204).
+On December 2, 2026, the [NSA advisory](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/Article/4662430/nsa-advises-immediate-transition-to-post-quantum-cryptography-to-protect-nation/) urged National Security Systems owners to accelerate PQC migration. The [joint ONCD, NSA, and CISA statement](https://www.nsa.gov/Press-Room/Press-Releases-Statements/Press-Release-View/article/4662453/joint-statement-from-oncd-nsa-and-cisa-on-recent-advances-in-cryptographic-and/) called for faster upgrades and assessed that recent AI advances posed no immediate and widespread threat to deployed cryptography. Inventory systems and prioritize long-lived data. Use protocol-supported hybrid [ML-KEM](https://csrc.nist.gov/pubs/fips/203/final) for key establishment and plan for [ML-DSA](https://csrc.nist.gov/pubs/fips/204/final) where signature formats and peers support it.
 
 Two mistakes hurt teams right now:
-1. **Doing nothing** while long-lived data is harvested today or exposed to weakened 256-bit curves.
+1. **Doing nothing** while long-lived encrypted data can be collected for future decryption.
 2. **Panic-swapping algorithms blindly** and bricking production (4 KB cookie overflows, DB column truncation, dropped middlebox handshakes, locked-out SSH/deploy keys, or unreadable KMS/SOPS/`age` backups).
 
 `airgap-pqc-audit` gives you a safe, repeatable, zero-install toolkit to **inventory first, verify offline, track remediation in an encrypted vault, and migrate without outages**.
@@ -39,14 +39,14 @@ flowchart LR
 
 | File | Purpose |
 | --- | --- |
-| [`docs/index.html`](https://ricfulop.github.io/airgap-pqc-audit/) | **100% offline in-browser scanner & 5-minute owner checklist** (`connect-src 'none'` CSP, drag-and-drop folder scan, encrypted `.pqcvault` save & burn-down diff, CycloneDX CBOM attestation export, redacted ZDR prompt copy). |
-| [`scripts/pqc-prescan.sh`](./scripts/pqc-prescan.sh) | Zero-dependency, **read-only, offline** deterministic pre-scanner (lockfiles, Dockerfiles, cert/SSH metadata via `openssl`/`ssh-keygen`, SOPS/`age` secrets, 256-bit ECC, TLS, JWT, KMS, SHA-1/MD5/AES-128). Never prints private keys. |
-| [`scripts/check-tls-pqc.sh`](./scripts/check-tls-pqc.sh) | Live TLS probe that checks **both** hybrid `X25519MLKEM768` support **and** classical fallback (so you confirm older clients aren't bricked), plus leaf cert curve/expiry. |
+| [`docs/index.html`](https://ricfulop.github.io/airgap-pqc-audit/) | **100% offline in-browser scanner & 5-minute owner checklist** (`connect-src 'none'` CSP, drag-and-drop folder scan, encrypted `.pqcvault` save & burn-down diff, CycloneDX CBOM export and metadata-only audit prompts). |
+| [`scripts/pqc-prescan.sh`](./scripts/pqc-prescan.sh) | Zero-dependency, **read-only, offline** deterministic pre-scanner (lockfiles, Dockerfiles, cert/SSH metadata via `openssl`/`ssh-keygen`, SOPS/`age` secrets, 256-bit ECC, TLS, JWT, KMS, SHA-1/MD5/AES-128). Reports crypto matches as file locations without source lines. |
+| [`scripts/check-tls-pqc.sh`](./scripts/check-tls-pqc.sh) | Live TLS probe that checks **both** hybrid `X25519MLKEM768` support **and** classical fallback (with the local OpenSSL client), plus leaf cert curve/expiry. |
 | [`prompts/pqc-audit.md`](./prompts/pqc-audit.md) | Copy-paste **read-only AI audit prompt** with exact `file:line` citations, no-outbound-network rule, ARN/IP/key redaction, and `P0`–`P3` tiers. |
 | [`prompts/pqc-migration-preflight.md`](./prompts/pqc-migration-preflight.md) | **"Don't Brick Your App" Pre-Flight prompt**—run on a single finding *before* editing code to check callers, byte-size blowups, DB columns, 4 KB cookie limits, dual-accept rollout order, and rollback plan. |
 | [`docs/safe-migration-playbook.md`](./docs/safe-migration-playbook.md) | Key/signature byte-size comparison table, 8-surface Bricking Danger Matrix, and 5-point pre-merge checklist. |
 | [`docs/isolated-upgrade-workflow.md`](./docs/isolated-upgrade-workflow.md) | **Isolated PQC Upgrade Workflow guide** — clean clone / git worktree isolation, credential stripping, `--network=none` agent sandboxes, lockfile supply-chain checks, staging validation, and rollback discipline. |
-| [`docs/verifiable-migration.md`](./docs/verifiable-migration.md) | **Verifiable PQC Migration & Encrypted Vault guide** — pairing coding agents with formal verification / differential equivalence harnesses, `.pqcvault` & `cbash` vault storage, and CycloneDX CBOM attestations. |
+| [`docs/verifiable-migration.md`](./docs/verifiable-migration.md) | **Verifiable PQC Migration & Encrypted Vault guide** — pairing coding agents with formal verification / differential equivalence harnesses, `.pqcvault` & `cbash` vault storage, and CycloneDX CBOM exports. |
 | [`docs/stack-readiness.md`](./docs/stack-readiness.md) | Runtime & proxy PQC readiness cheat sheet (Go, OpenSSL, BoringSSL, Rust, Node, Python, Java, Cloudflare, AWS, GCP, Nginx, Caddy, Envoy) + config footguns that silently disable PQC. |
 | [`docs/mit-guidelines.md`](./docs/mit-guidelines.md) | Tailored guidance for MIT labs, research groups, IRB/long-lived datasets, Touchstone/IS&T boundaries, and spinouts. |
 | [`examples/sample-audit-report.md`](./examples/sample-audit-report.md) | Redacted example output on a fictional repo so you know what a clean, ticket-ready audit looks like. |
@@ -107,12 +107,12 @@ Fix one layer at a time, re-scan after every wave, and only advance once the pre
 | Wave | Scope | Rollout & Anti-Bricking Rule | Exit Gate Before Next Wave |
 | --- | --- | --- | --- |
 | **Wave 0** | **Committed private keys** | Rotate & revoke immediately; purge from history and move to KMS/vault. | Zero non-test private keys in pre-scan. |
-| **Wave 1 (`P0`)** | **Long-lived secrets & internet-facing TLS** | Enable TLS 1.3 + hybrid `X25519MLKEM768` at CDN/LB/ingress with classical fallback; widen DB/envelope schemas before re-encrypting stored data. | `scripts/check-tls-pqc.sh` proves **both** hybrid PQC and classical fallback; re-scan diff shows `P0 = 0`. |
-| **Wave 2 (`P1`)** | **256-bit ECC in prod auth, signing, SSH, KMS, SOPS/`age`** | Run `prompts/pqc-migration-preflight.md` per finding. **Widen schemas/headers -> deploy dual-accept -> canary -> cutover -> keep old keys decrypt-only** until re-encryption completes. | Zero auth/session regressions in staging/canary; re-scan diff shows `P1 = 0`. |
-| **Wave 3 (`P2`)** | **Larger ECC (`P-384+`) / RSA (`2048+`) & interop-blocked deps** | Add crypto-agility wrappers, bump dependencies, and widen storage ahead of ecosystem ML-DSA/ML-KEM support. | Dependency & schema checks pass; re-scan diff shows `P2` cleared or tracked. |
-| **Wave 4 (`P3`)** | **Legacy symmetric/hash cleanup (`SHA-1`, `MD5`, `AES-128`)** | Upgrade security-sensitive hashes to `SHA-256+` and symmetric ciphers to `AES-256-GCM`; ignore benign non-security checksums. | Re-scan & diff against `.pqcvault` confirms all layers clear with zero regressions. |
+| **Wave 1 (`P0`)** | **Long-lived secrets & internet-facing TLS** | Enable TLS 1.3 + hybrid `X25519MLKEM768` at CDN/LB/ingress with classical fallback; widen DB/envelope schemas before re-encrypting stored data. | `scripts/check-tls-pqc.sh` confirms both groups negotiate with the probe client; test representative clients and verify the staging configuration. |
+| **Wave 2 (`P1`)** | **256-bit ECC in prod auth, signing, SSH, KMS, SOPS/`age`** | Run `prompts/pqc-migration-preflight.md` per finding. **Widen schemas/headers -> deploy dual-accept -> canary -> cutover -> keep old keys decrypt-only** until re-encryption completes. | Zero auth/session regressions in staging/canary; review remaining pattern matches and scan coverage. |
+| **Wave 3 (`P2`)** | **Larger ECC (`P-384+`) / RSA (`2048+`) & interop-blocked deps** | Add crypto-agility wrappers, bump dependencies, and widen storage ahead of ecosystem ML-DSA/ML-KEM support. | Dependency & schema checks pass; remaining matches are reviewed and tracked. |
+| **Wave 4 (`P3`)** | **Legacy symmetric/hash cleanup (`SHA-1`, `MD5`, `AES-128`)** | Upgrade security-sensitive hashes to `SHA-256+` and symmetric ciphers to `AES-256-GCM`; ignore benign non-security checksums. | Review remaining matches and run functional regression checks. |
 
-> **Close the loop after every wave:** Return to the [offline web scanner](https://ricfulop.github.io/airgap-pqc-audit/) (or re-run `scripts/pqc-prescan.sh`), click **Diff vs. Previous `.pqcvault`** to confirm the wave's findings are resolved with zero new regressions, save a fresh encrypted `.pqcvault` baseline, and move to the next wave.
+> **After each wave:** Use **Re-Scan & Verify Fix** on the same project and input scope. Review any skipped or unreadable files and compare which patterns appeared or disappeared. Confirm behavior in staging and save a fresh encrypted baseline. Use v1.0.1 or newer for baseline comparisons. Earlier vaults can still be opened for review.
 
 ### 3. Zero-Trust Verifiable Code Execution (Prove Safety Before Merge)
 
@@ -166,11 +166,11 @@ Use a **current-generation frontier reasoning/coding model** with large context 
 
 ---
 
-## Encrypted Vault, CBOM Attestations & Verifiable Migrations
+## Encrypted Vault, CBOM & Verifiable Migrations
 
 - **Encrypted Local Vault (`.pqcvault`) & Baseline Diffing:** Save passphrase-encrypted snapshots (`AES-256-GCM` + `PBKDF2-SHA256`, 600k iterations) locally from the web scanner and diff future scans (`Resolved / New / Unchanged`) to track burn-down over time.
-- **`cbash` Vault Integration:** For CLI and team workflows, store `pqc-prescan.sh` outputs and `airgap-pqc-attestation.json` baselines directly inside your encrypted **`cbash` vault** instead of plaintext files on disk.
-- **CycloneDX 1.6 CBOM & PQC Readiness Attestations:** Export redacted, machine-readable `airgap-pqc-attestation.json` artifacts for coding agents, CI regression gates, multi-repo fleet rollups, and SOC 2 / EO 14412 / NIST IR 8547 questionnaires.
+- **`cbash` Vault Integration:** For CLI and team workflows, store `pqc-prescan.sh` outputs and `airgap-pqc-cbom-<project>.json` baselines directly inside your encrypted **`cbash` vault** instead of plaintext files on disk.
+- **CycloneDX 1.6 CBOM:** Export `airgap-pqc-cbom-<project>.json` with observed algorithms, file locations, and scan coverage. Review paths before sharing. Verify dependencies, runtime defaults, and hosted services separately.
 - **Verifiable Code Execution for Migrations:** See [`docs/verifiable-migration.md`](./docs/verifiable-migration.md) for pairing AI-drafted migration PRs with formal state-machine invariants (TLA+), differential round-trip equivalence fuzzing, bounded size/memory-safety proofs (Kani/Verus/CBMC), and NIST ACVP test vectors so migrations are proven safe before merge.
 
 ---

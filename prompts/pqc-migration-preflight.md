@@ -42,5 +42,5 @@ Before any code or config is changed, perform a blast-radius and bricking-risk c
 
 6. Go / No-Go Verdict & Re-Scan Loop:
    - End with one clear verdict: `SAFE TO STAGE`, `NEEDS DUAL-ACCEPT FIRST`, or `DO NOT SWAP YET — BLOCKED ON <reason>`.
-   - After the fix is tested in staging and merged, remind the user to return to `https://ricfulop.github.io/airgap-pqc-audit/` and click **Re-Scan & Verify Fix** (or re-run `scripts/pqc-prescan.sh` / diff a saved `.pqcvault` under Advanced) to confirm this finding is resolved with zero regressions, then move to the next wave (`Wave 0 Keys -> Wave 1 P0 -> Wave 2 P1 -> Wave 3 P2 -> Wave 4 P3`) until all layers are clear.
+   - After the fix is tested in staging and merged, remind the user to return to `https://ricfulop.github.io/airgap-pqc-audit/` and click **Re-Scan & Verify Fix** (or re-run `scripts/pqc-prescan.sh` / diff a saved `.pqcvault` under Advanced) to compare detected patterns and check scan coverage. Confirm the fix through staging and representative client tests before moving to the next wave (`Wave 0 Keys -> Wave 1 P0 -> Wave 2 P1 -> Wave 3 P2 -> Wave 4 P3`).
 ```
