@@ -564,6 +564,10 @@
     .pill.P1 { background: var(--orange-bg); color: var(--orange); }
     .pill.P2 { background: var(--yellow-bg); color: var(--yellow); }
     .pill.P3 { background: rgba(96, 165, 250, 0.14); color: var(--accent); }
+    .pill.PQC { background: var(--green-bg); color: var(--green); border: 1px solid rgba(74, 222, 128, 0.35); }
+    .pill.HYBRID { background: var(--green-bg); color: var(--green); }
+    .pill.EXEMPT { background: rgba(148, 163, 184, 0.16); color: var(--muted); border: 1px solid var(--border); }
+    .pill.INFO { background: rgba(148, 163, 184, 0.14); color: var(--muted); }
 
     /* Checklist cards */
     .stack-grid {
@@ -830,6 +834,7 @@
 
       <div id="results" class="results hidden">
         <div id="keyAlert" class="alert danger hidden"></div>
+        <div id="policyAlert" class="alert warn hidden"></div>
         <div id="diffBanner" class="alert success hidden"></div>
 
         <!-- Hero Plain-English Verdict & Primary Action -->
@@ -883,6 +888,11 @@
             <div class="num" id="cntP3">0</div>
             <div class="sub">SHA-1 / MD5 / AES-128</div>
           </div>
+          <div id="cardPqc" class="card ok">
+            <div class="label">PQC / Hybrid</div>
+            <div class="num" id="cntPqc">0</div>
+            <div class="sub">Verified PQC &amp; fallback</div>
+          </div>
         </div>
 
         <div id="roadmapBox" class="roadmap-box hidden">
@@ -919,6 +929,8 @@
             <button class="chip" data-filter="P1" type="button">P1</button>
             <button class="chip" data-filter="P2" type="button">P2</button>
             <button class="chip" data-filter="P3" type="button">P3</button>
+            <button class="chip" data-filter="HYBRID" type="button">PQC / Hybrid (<span id="fHybrid">0</span>)</button>
+            <button class="chip" data-filter="REVIEWED" type="button">Reviewed / Info (<span id="fReviewed">0</span>)</button>
             <button class="chip" data-filter="TEST" type="button">Test Fixtures (<span id="fTest">0</span>)</button>
             <button class="chip" data-filter="DOCS" type="button">Docs / Notes (<span id="fDocs">0</span>)</button>
           </div>
@@ -1522,14 +1534,26 @@
       renderStack('ai-builders');
 
       // --- Scanner Rules ---
-      var SKIP_DIRS = /(^|\/)(\.git|node_modules|vendor|dist|build|\.next|target|\.venv|venv|__pycache__|\.terraform|__MACOSX)(\/|$)/i;
-      var TEST_PATH = /(^|\/)(test|tests|__tests__|spec|specs|fixture|fixtures|mock|mocks|example|examples|sample|samples)(\/|$)/i;
+      var SKIP_DIRS = /(^|\/)(\.git|node_modules|vendor|dist|build|\.next|target|\.venv[^/]*|venv[^/]*|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.tox|\.nox|\.terraform|__MACOSX|\.claude\/worktrees|\.t3\/worktrees|\.worktrees)(\/|$)/i;
+      var TEST_PATH = /(^|\/)(test|tests|__tests__|spec|specs|fixture|fixtures|mock|mocks|example|examples|sample|samples|formal)(\/|$)|(^|\/)(test_[^/]+|[^/]+_test\.[^/]+|[^/]+\.(test|spec)\.[^/]+|[^/]*_vectors\.[^/]+|[^/]+\.tla)$/i;
       var DOC_PATH = /\.(md|markdown|mdx|txt|rst|adoc)$/i;
-      var BINARY_EXT = /\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|tar|tgz|woff2?|ttf|eot|mp4|mp3|mov|exe|dll|so|dylib|class|jar|wasm|pyc|db|sqlite)$/i;
+      var BINARY_EXT = /\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|tar|tgz|woff2?|ttf|eot|mp4|mp3|mov|webm|mkv|avi|wav|flac|ogg|avif|heic|tiff?|bmp|pptx|docx|xlsx|exe|dll|so|dylib|class|jar|wasm|pyc|db|sqlite|npz|npy|pkl|pickle|onnx|parquet|arrow|h5|hdf5|blend|stl|glb|deb|rpm|dmg|pkg|whl|iso|bin)$/i;
       var MAX_BYTES = 1500000;
+      var MAX_HITS_PER_FILE = 100;
       var MAX_ZIP_INPUT_BYTES = 100 * 1024 * 1024;
       var MAX_ZIP_TOTAL_BYTES = 80 * 1024 * 1024;
       var MAX_ZIP_ENTRIES = 15000;
+
+      // Positive PQC primitive patterns, split by cryptographic family so KEM never waives unrelated signing (and vice versa).
+      var PQC_KEM_RE = /\b(X25519MLKEM768|SecP256r1MLKEM768|X25519Kyber768|ML-?KEM(?:[-_]?(?:512|768|1024))?|MLKEM(?:512|768|1024)|FIPS[\s_-]?203|aws-lc-rs|prefer-post-quantum)\b/i;
+      var PQC_SIG_RE = /\b(ML-?DSA(?:[-_]?(?:44|65|87))?|MLDSA(?:44|65|87)|SLH-?DSA(?:[-_]?(?:SHA2|SHAKE)[-_]?(?:128|192|256)[sf])?|FN-?DSA|SPHINCS\+?|FIPS[\s_-]?204|FIPS[\s_-]?205)\b/i;
+      var PQC_LIB_RE = /\b(liboqs|oqsprovider|pqclean)\b/i;
+      var CLASSICAL_KEX_RE = /^(X25519|P-256|prime256v1|secp256r1|ECC_NIST_P256|ECDH|Diffie-Hellman)$/i;
+      var CLASSICAL_SIG_RE = /^(Ed25519|EdDSA|SigningMethodEdDSA|ECDSA|(?:SigningMethod)?(?:ES256|ES384|ES512|RS256|RS384|RS512|PS256|PS384|PS512)|RSA_(?:2048|3072|4096)|P-256|prime256v1|secp256r1|ECC_NIST_P(?:256|384)|cosign|sigstore)$/i;
+      var NON_SECURITY_HASH_LINE_RE = /usedforsecurity\s*=\s*False|b['"]blob ['"]|['"]blob ['"]\s*\+|git\s+hash-object/i;
+      var RFC6455_WS_FILE_RE = /258EAFA5-E914-47DA-95CA-C5AB0DC85B11|Sec-WebSocket-Accept/i;
+      var COMMENT_ONLY_LINE_RE = /^\s*(#|\/\/|\/\*|\*|--|<!--|;)/;
+      var POLICY_SCHEMA = 'airgap-pqc-audit/exceptions/1';
 
       var RULES = [
         {
@@ -1568,9 +1592,16 @@
         repoName: '',
         scannedFiles: 0,
         omissions: 0,
+        omittedPaths: [],
+        ignoredByPolicy: 0,
+        policyLoaded: false,
+        policyWarnings: [],
         source: '',
         scope: '',
         findings: [],
+        pqcSignals: [],
+        hybridFindings: [],
+        reviewedFindings: [],
         testFindings: [],
         docFindings: [],
         privateKeys: [],
@@ -1634,10 +1665,18 @@
         state.repoName = '';
         state.scannedFiles = 0;
         state.omissions = 0;
+        state.omittedPaths = [];
+        state.ignoredByPolicy = 0;
+        state.policyLoaded = false;
+        state.policyWarnings = [];
         state.source = '';
         state.scope = '';
         document.getElementById('diffBanner').classList.add('hidden');
+        document.getElementById('policyAlert').classList.add('hidden');
         state.findings = [];
+        state.pqcSignals = [];
+        state.hybridFindings = [];
+        state.reviewedFindings = [];
         state.testFindings = [];
         state.docFindings = [];
         state.privateKeys = [];
@@ -1848,11 +1887,150 @@
         if (/^(P-256|prime256v1|secp256r1|ECC_NIST_P256|ecdsa-sha2-nistp256)$/.test(name)) return 'P-256';
         if (/^(Ed25519|ssh-ed25519)$/.test(name)) return 'Ed25519';
         if (/^sha-?1$/i.test(name)) return 'SHA-1';
+        if (/^md5$/i.test(name)) return 'MD5';
         if (/^aes[-_]?128$/i.test(name)) return 'AES-128';
         if (/^(X25519|secp256k1|ECC_NIST_P384|RSA_(2048|3072|4096)|EdDSA|ECDSA|ECDH|Diffie-Hellman|MD5|3DES|DES-EDE|RC4|AES\/ECB)$/i.test(name)) {
           return name;
         }
         return '';
+      }
+
+      function observedPqcAlgorithm(token) {
+        if (/^X25519MLKEM768$/i.test(token)) return 'X25519MLKEM768';
+        if (/^SecP256r1MLKEM768$/i.test(token)) return 'SecP256r1MLKEM768';
+        if (/^X25519Kyber768$/i.test(token)) return 'X25519Kyber768';
+        var kem = /^ML-?KEM[-_]?(512|768|1024)?$/i.exec(token);
+        if (kem) return kem[1] ? 'ML-KEM-' + kem[1] : 'ML-KEM';
+        var dsa = /^ML-?DSA[-_]?(44|65|87)?$/i.exec(token);
+        if (dsa) return dsa[1] ? 'ML-DSA-' + dsa[1] : 'ML-DSA';
+        if (/^SLH-?DSA/i.test(token)) return 'SLH-DSA';
+        if (/^FN-?DSA$/i.test(token)) return 'FN-DSA';
+        if (/^SPHINCS/i.test(token)) return 'SLH-DSA (SPHINCS+)';
+        if (/^FIPS[\s_-]?203$/i.test(token)) return 'ML-KEM (FIPS 203)';
+        if (/^FIPS[\s_-]?204$/i.test(token)) return 'ML-DSA (FIPS 204)';
+        if (/^FIPS[\s_-]?205$/i.test(token)) return 'SLH-DSA (FIPS 205)';
+        if (/^aws-lc-rs$/i.test(token)) return 'aws-lc-rs';
+        if (/^prefer-post-quantum$/i.test(token)) return 'rustls prefer-post-quantum';
+        if (/^liboqs$/i.test(token)) return 'liboqs';
+        if (/^oqsprovider$/i.test(token)) return 'oqsprovider';
+        if (/^pqclean$/i.test(token)) return 'PQClean';
+        return token;
+      }
+
+      function normalizeRelPath(rel, repoName) {
+        var norm = String(rel || '').replace(/\\/g, '/').replace(/^\.\//, '');
+        if (repoName && norm.indexOf(repoName + '/') === 0) {
+          norm = norm.slice(repoName.length + 1);
+        }
+        return norm;
+      }
+
+      function todayIsoDate() {
+        return new Date().toISOString().slice(0, 10);
+      }
+
+      function isSafeRelativePath(p, allowDirSlash) {
+        if (typeof p !== 'string') return false;
+        var clean = p.trim();
+        if (!clean || clean === '.' || clean.indexOf('/') === 0 || clean.indexOf('*') !== -1 || clean.indexOf('..') !== -1 || clean.indexOf('\\') !== -1) {
+          return false;
+        }
+        if (!allowDirSlash && clean.endsWith('/')) return false;
+        return true;
+      }
+
+      function parseAuditPolicy(text, todayIso) {
+        var result = { loaded: false, exceptions: [], ignorePaths: [], warnings: [] };
+        var parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_) {
+          result.warnings.push('.pqc-audit.json is not valid JSON and was ignored.');
+          return result;
+        }
+        if (!parsed || parsed.schema !== POLICY_SCHEMA) {
+          result.warnings.push('.pqc-audit.json must set "schema": "' + POLICY_SCHEMA + '" and was ignored.');
+          return result;
+        }
+        result.loaded = true;
+        var validTiers = { P0: true, P1: true, P2: true, P3: true };
+        if (Array.isArray(parsed.exceptions)) {
+          parsed.exceptions.forEach(function (ex, idx) {
+            if (!ex || typeof ex !== 'object') {
+              result.warnings.push('.pqc-audit.json exception #' + (idx + 1) + ' is invalid and was ignored.');
+              return;
+            }
+            if (ex.tier === 'KEY') {
+              result.warnings.push('.pqc-audit.json exception for "' + String(ex.path || '') + '" refused: private key headers cannot be excepted.');
+              return;
+            }
+            if (!isSafeRelativePath(ex.path, false) || !validTiers[ex.tier]) {
+              result.warnings.push('.pqc-audit.json exception #' + (idx + 1) + ' needs a concrete relative path and tier P0-P3.');
+              return;
+            }
+            if (typeof ex.reason !== 'string' || ex.reason.trim().length < 10) {
+              result.warnings.push('.pqc-audit.json exception for "' + ex.path + '" needs a reason (at least 10 characters).');
+              return;
+            }
+            if (typeof ex.review_by !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(ex.review_by)) {
+              result.warnings.push('.pqc-audit.json exception for "' + ex.path + '" needs a YYYY-MM-DD review_by date.');
+              return;
+            }
+            if (ex.review_by < todayIso) {
+              result.warnings.push('Expired .pqc-audit.json exception for "' + ex.path + '" (review_by ' + ex.review_by + ') was not applied.');
+              return;
+            }
+            result.exceptions.push({
+              path: ex.path.trim().replace(/^\.\//, ''),
+              tier: ex.tier,
+              algorithm: typeof ex.algorithm === 'string' ? ex.algorithm.trim() : '',
+              category: typeof ex.category === 'string' && ex.category.trim() ? ex.category.trim() : 'vendor-locked',
+              reason: ex.reason.trim(),
+              reviewBy: ex.review_by
+            });
+          });
+        }
+        if (Array.isArray(parsed.ignore_paths)) {
+          parsed.ignore_paths.forEach(function (entry, idx) {
+            var p = typeof entry === 'string' ? '' : (entry && entry.path);
+            var reason = typeof entry === 'string' ? '' : (entry && entry.reason);
+            if (!isSafeRelativePath(p, true) || typeof reason !== 'string' || reason.trim().length < 10) {
+              result.warnings.push('.pqc-audit.json ignore_paths #' + (idx + 1) + ' needs an object with concrete relative path and reason (>= 10 chars).');
+              return;
+            }
+            result.ignorePaths.push({
+              path: p.trim().replace(/^\.\//, '').replace(/\/+$/, ''),
+              reason: reason.trim()
+            });
+          });
+        }
+        return result;
+      }
+
+      function matchesPolicyIgnore(repoRel, policy) {
+        for (var i = 0; i < policy.ignorePaths.length; i++) {
+          var prefix = policy.ignorePaths[i].path;
+          if (repoRel === prefix || repoRel.indexOf(prefix + '/') === 0) {
+            return policy.ignorePaths[i];
+          }
+        }
+        return null;
+      }
+
+      function matchesPolicyException(repoRel, tier, algorithm, rawToken, policy) {
+        if (tier === 'KEY') return null;
+        var algoLow = String(algorithm || '').toLowerCase();
+        var rawLow = String(rawToken || '').toLowerCase();
+        for (var i = 0; i < policy.exceptions.length; i++) {
+          var ex = policy.exceptions[i];
+          if (ex.path !== repoRel || ex.tier !== tier) continue;
+          if (ex.algorithm) {
+            var want = ex.algorithm.toLowerCase();
+            if (want !== algoLow && want !== rawLow) continue;
+          }
+          return ex;
+        }
+        return null;
       }
 
       async function scanFileList(files, opts) {
@@ -1868,6 +2046,40 @@
         showProgress('Filtering files locally...', null, '0 / ' + files.length + ' selected', 'Skipping .git, node_modules, vendor, binaries...');
         await yieldToUI();
 
+        var detectedRoot = prevRepoHint;
+        if (!detectedRoot) {
+          for (var r0 = 0; r0 < files.length; r0++) {
+            var rel0 = files[r0].webkitRelativePath || files[r0]._relPath || files[r0].name;
+            if (rel0 && rel0.indexOf('/') !== -1) {
+              detectedRoot = rel0.split('/')[0];
+              break;
+            }
+          }
+        }
+
+        // Load optional root-level .pqc-audit.json before applying size omissions (fail-closed).
+        var policy = { loaded: false, exceptions: [], ignorePaths: [], warnings: [] };
+        if (!opts.sample) {
+          for (var pIdx = 0; pIdx < files.length; pIdx++) {
+            var pf = files[pIdx];
+            var pRel = pf.webkitRelativePath || pf._relPath || pf.name;
+            if (normalizeRelPath(pRel, detectedRoot) === '.pqc-audit.json') {
+              try {
+                if (pf.size <= MAX_BYTES) {
+                  policy = parseAuditPolicy(await pf.text(), todayIsoDate());
+                } else {
+                  policy.warnings.push('.pqc-audit.json exceeded size limit and was ignored.');
+                }
+              } catch (_) {
+                policy.warnings.push('Could not read .pqc-audit.json; ignored.');
+              }
+              break;
+            }
+          }
+        }
+        state.policyLoaded = policy.loaded;
+        state.policyWarnings = policy.warnings.slice();
+
         var valid = [];
         var lastYield = performance.now();
         for (var i = 0; i < files.length; i++) {
@@ -1875,11 +2087,18 @@
           var f = files[i];
           var rel = f.webkitRelativePath || f._relPath || f.name;
           if (SKIP_DIRS.test(rel) || BINARY_EXT.test(rel)) continue;
-          if (exceedsFileLimit(f.name, f.size)) {
-            state.omissions++;
+          var repoRel = normalizeRelPath(rel, detectedRoot);
+          if (repoRel === '.pqc-audit.json') continue;
+          if (policy.ignorePaths.length > 0 && matchesPolicyIgnore(repoRel, policy)) {
+            state.ignoredByPolicy++;
             continue;
           }
-          valid.push({ file: f, rel: rel });
+          if (exceedsFileLimit(f.name, f.size)) {
+            state.omissions++;
+            if (state.omittedPaths.length < 10) state.omittedPaths.push(repoRel);
+            continue;
+          }
+          valid.push({ file: f, rel: rel, repoRel: repoRel });
           if (i % 250 === 0 && performance.now() - lastYield > 50) {
             showProgress('Filtering files locally...', null, valid.length + ' scannable of ' + (i + 1) + ' checked', rel);
             lastYield = performance.now();
@@ -1889,8 +2108,8 @@
 
         if (prevRepoHint) {
           state.repoName = prevRepoHint;
-        } else if (valid.length > 0 && valid[0].rel.indexOf('/') !== -1) {
-          state.repoName = valid[0].rel.split('/')[0];
+        } else if (detectedRoot) {
+          state.repoName = detectedRoot;
         } else {
           state.repoName = 'selected-folder';
         }
@@ -1912,11 +2131,12 @@
             text = await item.file.text();
           } catch (_) {
             state.omissions++;
+            if (state.omittedPaths.length < 10) state.omittedPaths.push(item.repoRel);
             continue;
           }
           state.scannedFiles++;
 
-          // Check private key header WITHOUT printing key contents
+          // Check private key header WITHOUT printing key contents (never excepted by policy or hybrid pairing)
           var keyHeader = /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----/.exec(text);
           if (keyHeader) {
             var entry = {
@@ -1935,10 +2155,75 @@
             }
           } else {
             var lines = text.split(/\r?\n/);
+            var filePqcKem = [];
+            var filePqcSig = [];
+            var filePqcSeen = Object.create(null);
+            var fileIsRfc6455Ws = !isDoc && !isTest && RFC6455_WS_FILE_RE.test(text);
+
+            if (!isDoc && !isTest) {
+              for (var pLn = 0; pLn < lines.length; pLn++) {
+                var pLine = lines[pLn];
+                if (COMMENT_ONLY_LINE_RE.test(pLine)) continue;
+                var mKem = PQC_KEM_RE.exec(pLine);
+                if (mKem) {
+                  var kemAlgo = observedPqcAlgorithm(mKem[0]);
+                  if (filePqcKem.indexOf(kemAlgo) === -1) filePqcKem.push(kemAlgo);
+                  if (!filePqcSeen[kemAlgo]) {
+                    filePqcSeen[kemAlgo] = true;
+                    state.pqcSignals.push({
+                      tier: 'PQC',
+                      location: item.rel + ':' + (pLn + 1),
+                      signal: 'Post-Quantum Key Exchange / TLS (' + kemAlgo + ')',
+                      algorithm: kemAlgo,
+                      advice: 'PQC key-exchange or TLS provider detected. Confirm live negotiation with scripts/check-tls-pqc.sh --strict.',
+                      isTest: false,
+                      isDoc: false
+                    });
+                  }
+                }
+                var mSig = PQC_SIG_RE.exec(pLine);
+                if (mSig) {
+                  var sigAlgo = observedPqcAlgorithm(mSig[0]);
+                  if (filePqcSig.indexOf(sigAlgo) === -1) filePqcSig.push(sigAlgo);
+                  if (!filePqcSeen[sigAlgo]) {
+                    filePqcSeen[sigAlgo] = true;
+                    state.pqcSignals.push({
+                      tier: 'PQC',
+                      location: item.rel + ':' + (pLn + 1),
+                      signal: 'Post-Quantum Signature (' + sigAlgo + ')',
+                      algorithm: sigAlgo,
+                      advice: 'PQC digital signature primitive detected. Verify dual-accept rollover and key storage in staging.',
+                      isTest: false,
+                      isDoc: false
+                    });
+                  }
+                }
+                var mLib = PQC_LIB_RE.exec(pLine);
+                if (mLib) {
+                  var libAlgo = observedPqcAlgorithm(mLib[0]);
+                  if (!filePqcSeen[libAlgo]) {
+                    filePqcSeen[libAlgo] = true;
+                    state.pqcSignals.push({
+                      tier: 'PQC',
+                      location: item.rel + ':' + (pLn + 1),
+                      signal: 'Post-Quantum Crypto Provider (' + libAlgo + ')',
+                      algorithm: libAlgo,
+                      advice: 'PQC library or provider referenced in source.',
+                      isTest: false,
+                      isDoc: false
+                    });
+                  }
+                }
+              }
+            }
+
             var fileHits = 0;
             for (var ln = 0; ln < lines.length; ln++) {
-              if (fileHits >= 25) {
-                state.omissions++;
+              if (fileHits >= MAX_HITS_PER_FILE) {
+                if (!isDoc && !isTest) {
+                  state.omissions++;
+                  if (state.omittedPaths.length < 10) state.omittedPaths.push(item.repoRel + ' (>100 matches)');
+                }
                 break;
               }
               var line = lines[ln];
@@ -1946,11 +2231,13 @@
                 var rule = RULES[r];
                 var match = rule.re.exec(line);
                 if (match) {
+                  var rawTok = match[0];
+                  var algo = observedAlgorithm(rawTok);
                   var hit = {
                     tier: rule.tier,
                     location: item.rel + ':' + (ln + 1),
                     signal: rule.name,
-                    algorithm: observedAlgorithm(match[0]),
+                    algorithm: algo,
                     advice: isDoc ? 'Documentation or text mention only (excluded from production score).' : rule.advice,
                     isTest: isTest,
                     isDoc: isDoc
@@ -1959,8 +2246,58 @@
                     state.docFindings.push(hit);
                   } else if (isTest) {
                     state.testFindings.push(hit);
+                  } else if ((rule.tier === 'P1' || rule.tier === 'P2') && filePqcKem.length > 0 && CLASSICAL_KEX_RE.test(rawTok)) {
+                    state.hybridFindings.push({
+                      tier: 'HYBRID',
+                      originalTier: rule.tier,
+                      location: hit.location,
+                      signal: 'Hybrid / Classical Fallback (' + (algo || rawTok) + ')',
+                      algorithm: algo,
+                      advice: 'Classical key-exchange/curve fallback paired with ' + filePqcKem.join(', ') + ' in this file. Keep fallback for interoperability; verify live endpoints with scripts/check-tls-pqc.sh --strict.',
+                      isTest: false,
+                      isDoc: false
+                    });
+                  } else if ((rule.tier === 'P1' || rule.tier === 'P2') && filePqcSig.length > 0 && CLASSICAL_SIG_RE.test(rawTok)) {
+                    state.hybridFindings.push({
+                      tier: 'HYBRID',
+                      originalTier: rule.tier,
+                      location: hit.location,
+                      signal: 'Hybrid / Staged Rollover (' + (algo || rawTok) + ')',
+                      algorithm: algo,
+                      advice: 'Classical signature paired with ' + filePqcSig.join(', ') + ' in this file. Keep during dual-accept rollover and hybrid defense-in-depth.',
+                      isTest: false,
+                      isDoc: false
+                    });
+                  } else if (rule.tier === 'P3' && (algo === 'SHA-1' || algo === 'MD5') &&
+                      (NON_SECURITY_HASH_LINE_RE.test(line) || (algo === 'SHA-1' && fileIsRfc6455Ws))) {
+                    state.reviewedFindings.push({
+                      tier: 'INFO',
+                      originalTier: 'P3',
+                      location: hit.location,
+                      signal: 'Protocol / Non-Security Hash (' + algo + ')',
+                      algorithm: algo,
+                      advice: 'Explicit non-security checksum (usedforsecurity=False) or protocol-mandated hash (RFC 6455 WebSocket / Git blob). Excluded from actionable P3 debt.',
+                      isTest: false,
+                      isDoc: false
+                    });
                   } else {
-                    state.findings.push(hit);
+                    var policyMatch = matchesPolicyException(item.repoRel, rule.tier, algo, rawTok, policy);
+                    if (policyMatch) {
+                      state.reviewedFindings.push({
+                        tier: 'EXEMPT',
+                        originalTier: rule.tier,
+                        location: hit.location,
+                        signal: 'Reviewed Exception · ' + rule.tier + ' (' + (algo || rule.name) + ')',
+                        algorithm: algo,
+                        category: policyMatch.category,
+                        reviewBy: policyMatch.reviewBy,
+                        advice: 'Reviewed exception (' + policyMatch.category + ', review by ' + policyMatch.reviewBy + '): ' + policyMatch.reason,
+                        isTest: false,
+                        isDoc: false
+                      });
+                    } else {
+                      state.findings.push(hit);
+                    }
                   }
                   fileHits++;
                 }
@@ -1991,6 +2328,8 @@
         status.className = 'alert ' + (scanComplete() || opts.sample ? 'info' : 'warn');
         status.textContent = (opts.sample ? 'Sample scan. ' : '') +
           'Read ' + state.scannedFiles.toLocaleString() + ' files locally. ' +
+          (state.pqcSignals.length ? state.pqcSignals.length.toLocaleString() + ' PQC primitive signal(s), ' + state.hybridFindings.length.toLocaleString() + ' hybrid/fallback match(es). ' : '') +
+          (state.policyLoaded ? 'Loaded .pqc-audit.json' + (state.ignoredByPolicy ? ' (' + state.ignoredByPolicy.toLocaleString() + ' non-crypto path(s) excluded by policy)' : '') + '. ' : '') +
           (state.cancelled ? 'Scan cancelled. ' : '') +
           (state.omissions ? state.omissions.toLocaleString() + ' omissions from read failures or scan limits. ' : '') +
           (state.scannedFiles === 0 ? 'No eligible files were read. ' : '') +
@@ -2066,7 +2405,11 @@
         document.getElementById('cntP1').textContent = p1;
         document.getElementById('cntP2').textContent = p2;
         document.getElementById('cntP3').textContent = p3;
+        var pqcVerifiedCount = state.pqcSignals.length + state.hybridFindings.length;
+        document.getElementById('cntPqc').textContent = pqcVerifiedCount;
         document.getElementById('fAll').textContent = state.findings.length;
+        document.getElementById('fHybrid').textContent = pqcVerifiedCount;
+        document.getElementById('fReviewed').textContent = state.reviewedFindings.length;
         document.getElementById('fTest').textContent = state.testFindings.length;
         document.getElementById('fDocs').textContent = state.docFindings.length;
 
@@ -2083,19 +2426,47 @@
           keyAlert.classList.add('hidden');
         }
 
+        var policyAlert = document.getElementById('policyAlert');
+        if (state.policyWarnings.length > 0) {
+          policyAlert.classList.remove('hidden');
+          policyAlert.textContent = 'Policy warning (.pqc-audit.json): ' + state.policyWarnings.join(' ');
+        } else {
+          policyAlert.classList.add('hidden');
+        }
+
         // Traffic-Light Verdict Hero
         var vCard = document.getElementById('verdictCard');
         var vBadge = document.getElementById('verdictBadge');
         var vTitle = document.getElementById('verdictTitle');
         var vSub = document.getElementById('verdictSub');
         var copyWaveBtn = document.getElementById('copyWaveBtn');
+        var pqcEvidence = pqcVerifiedCount > 0;
+        var pqcAlgos = [];
+        state.pqcSignals.forEach(function (s) {
+          if (s.algorithm && pqcAlgos.indexOf(s.algorithm) === -1) pqcAlgos.push(s.algorithm);
+        });
+        var pqcAlgoSummary = pqcAlgos.slice(0, 6).join(', ');
 
         copyWaveBtn.classList.toggle('hidden', totalRem === 0);
         if (state.source === 'snapshot' || (state.source === 'scan' && !scanComplete())) {
           vCard.className = 'verdict-card amber';
           vBadge.textContent = state.source === 'snapshot' ? 'SAVED REPORT' : 'INCOMPLETE SCAN';
           vTitle.textContent = totalRem + ' findings in the available results';
-          vSub.textContent = 'Run a complete scan of the current project before comparing findings. Check runtime dependencies and hosted services separately.';
+          var omitHint = state.omittedPaths.length > 0
+            ? ' Omitted: ' + state.omittedPaths.slice(0, 4).join(', ') + (state.omissions > 4 ? ' (+' + (state.omissions - 4) + ' more)' : '') + '.'
+            : '';
+          vSub.textContent = (pqcEvidence && totalRem === 0
+            ? 'Verified ' + state.pqcSignals.length + ' PQC signal(s) and ' + state.hybridFindings.length + ' hybrid pattern(s), but ' + state.omissions + ' file(s) exceeded scan limits or failed to read.' + omitHint + ' Exclude non-crypto data bundles in .pqc-audit.json or inspect them locally for a complete scan.'
+            : 'Run a complete scan of the current project before comparing findings.' + omitHint + ' Check runtime dependencies and hosted services separately.');
+        } else if (totalRem === 0 && pqcEvidence) {
+          vCard.className = 'verdict-card green';
+          vBadge.textContent = 'PQC READY (SOURCE VERIFIED)';
+          vTitle.textContent = '0 actionable findings — PQC primitives verified in ' + state.repoName;
+          vSub.textContent = 'Verified ' + state.pqcSignals.length + ' PQC primitive signal(s)' +
+            (pqcAlgoSummary ? ' (' + pqcAlgoSummary + ')' : '') + ', ' +
+            state.hybridFindings.length + ' hybrid/fallback match(es), and ' +
+            state.reviewedFindings.length + ' reviewed exception/info item(s). Run scripts/check-tls-pqc.sh --strict on live endpoints to complete runtime TLS verification.';
+          copyWaveBtn.classList.add('hidden');
         } else if (totalRem === 0) {
           vCard.className = 'verdict-card amber';
           vBadge.textContent = 'NO DIRECT MATCHES';
@@ -2120,7 +2491,9 @@
           vCard.className = 'verdict-card green';
           vBadge.textContent = 'REVIEW LEGACY MATCHES';
           vTitle.textContent = 'Only ' + p3 + ' legacy crypto match' + (p3 === 1 ? '' : 'es');
-          vSub.textContent = 'No urgent P0/P1 findings detected. Clean up remaining SHA-1/MD5/AES-128 items when convenient, then re-scan.';
+          vSub.textContent = 'No urgent P0/P1/P2 findings detected' +
+            (pqcEvidence ? ' (' + state.pqcSignals.length + ' PQC signal(s) verified)' : '') +
+            '. Clean up remaining SHA-1/MD5/AES-128 items when convenient, then re-scan.';
           copyWaveBtn.classList.remove('hidden');
           copyWaveBtn.textContent = 'Copy Cleanup Fix Instructions (' + curr.count + ' item' + (curr.count === 1 ? '' : 's') + ')';
         }
@@ -2213,6 +2586,7 @@
         var plan = getWavePlan();
         var curr = getCurrentWave();
         var total = plan.counts.KEY + plan.counts.P0 + plan.counts.P1 + plan.counts.P2 + plan.counts.P3;
+        var pqcVerified = state.pqcSignals.length + state.hybridFindings.length;
         return [
           'Hi — I ran an offline post-quantum cryptography (PQC) readiness check on `' + (state.repoName || 'our project') + '` using airgap-pqc-audit (100% local in-browser scan, zero code uploaded).',
           '',
@@ -2222,7 +2596,9 @@
           '- P1 (256-bit ECC: P-256 / X25519 / Ed25519): ' + plan.counts.P1,
           '- P2 (RSA / P-384+ signing): ' + plan.counts.P2,
           '- P3 (Legacy SHA-1 / MD5 / AES-128 cleanup): ' + plan.counts.P3,
-          '- Total actionable items: ' + total + (curr.totalWaves > 0 ? ' across ' + curr.totalWaves + ' wave(s), starting with ' + curr.label : ' (no direct matches)'),
+          '- Verified PQC / hybrid patterns: ' + pqcVerified + ' (' + state.pqcSignals.length + ' PQC primitive signals, ' + state.hybridFindings.length + ' hybrid/fallback matches)',
+          '- Reviewed exceptions / non-security info: ' + state.reviewedFindings.length,
+          '- Total actionable items: ' + total + (curr.totalWaves > 0 ? ' across ' + curr.totalWaves + ' wave(s), starting with ' + curr.label : (pqcVerified > 0 && scanComplete() ? ' (PQC READY — source verified)' : ' (no direct matches)')),
           '',
           'Recommended safe workflow so we do not break production:',
           '1. Work in a clean, credential-free clone or git worktree with one branch per wave: https://github.com/ricfulop/airgap-pqc-audit/blob/main/docs/isolated-upgrade-workflow.md',
@@ -2263,6 +2639,10 @@
           rows = state.testFindings;
         } else if (state.filter === 'DOCS') {
           rows = state.docFindings;
+        } else if (state.filter === 'HYBRID') {
+          rows = state.pqcSignals.concat(state.hybridFindings);
+        } else if (state.filter === 'REVIEWED') {
+          rows = state.reviewedFindings;
         } else {
           rows = state.findings.filter(function (f) { return state.filter === 'ALL' || f.tier === state.filter; });
         }
@@ -2278,7 +2658,8 @@
 
         var visibleRows = rows.slice(0, 300);
         tbody.innerHTML = visibleRows.map(function (f, idx) {
-          var fixBtn = (f.isTest || f.isDoc)
+          var nonActionable = f.isTest || f.isDoc || f.tier === 'PQC' || f.tier === 'HYBRID' || f.tier === 'EXEMPT' || f.tier === 'INFO';
+          var fixBtn = nonActionable
             ? ''
             : '<div class="row-actions"><button class="btn secondary xs row-fix-btn" type="button" data-row-idx="' + idx + '">Copy Fix Prompt</button></div>';
           return '<tr>' +
@@ -2309,10 +2690,16 @@
 
       function buildMarkdownReport() {
         var plan = getWavePlan();
+        var total = plan.counts.KEY + plan.counts.P0 + plan.counts.P1 + plan.counts.P2 + plan.counts.P3;
+        var pqcVerified = state.pqcSignals.length + state.hybridFindings.length;
+        var verdict = !scanComplete()
+          ? 'INCOMPLETE SCAN'
+          : (total === 0 && pqcVerified > 0 ? 'PQC READY (SOURCE VERIFIED)' : (total === 0 ? 'NO DIRECT MATCHES' : 'ACTIONABLE FINDINGS PRESENT'));
         var lines = [
           '# PQC Local Browser Pre-Scan Report',
           '',
           '- **Project:** `' + state.repoName + '`',
+          '- **Verdict:** ' + verdict,
           '- **Files read:** ' + state.scannedFiles,
           '- **Coverage:** ' + scanCoverage(),
           '- **Non-test private keys:** ' + plan.counts.KEY,
@@ -2320,7 +2707,10 @@
             ', P1=' + plan.counts.P1 +
             ', P2=' + plan.counts.P2 +
             ', P3=' + plan.counts.P3 +
-            ' (excluded: Test fixtures=' + state.testFindings.length + ', Docs/notes=' + state.docFindings.length + ')',
+            ' (verified PQC/hybrid=' + pqcVerified +
+            ', reviewed exceptions/info=' + state.reviewedFindings.length +
+            ', test fixtures=' + state.testFindings.length +
+            ', docs/notes=' + state.docFindings.length + ')',
           '',
           '> **Security reminder:** Do NOT commit this report to Git. Store in a restricted security workspace.',
           '',
@@ -2333,6 +2723,20 @@
           var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
           lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
         });
+        if (state.pqcSignals.length > 0 || state.hybridFindings.length > 0) {
+          lines.push('', '## Verified PQC & Hybrid Patterns', '', '| Tier | Location | Signal |', '| --- | --- | --- |');
+          state.pqcSignals.concat(state.hybridFindings).slice(0, 200).forEach(function (f) {
+            var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
+            lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
+          });
+        }
+        if (state.reviewedFindings.length > 0) {
+          lines.push('', '## Reviewed Exceptions & Non-Security Info', '', '| Tier | Location | Signal |', '| --- | --- | --- |');
+          state.reviewedFindings.slice(0, 200).forEach(function (f) {
+            var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
+            lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
+          });
+        }
         return lines.join('\n') + '\n';
       }
 
@@ -2390,8 +2794,18 @@
           complete: scanComplete(),
           filesRead: state.scannedFiles,
           omissions: state.omissions,
+          ignoredByPolicy: state.ignoredByPolicy,
           findings: state.findings.map(function (f) {
             return { tier: f.tier, location: f.location, signal: f.signal, algorithm: f.algorithm || '' };
+          }),
+          pqcSignals: state.pqcSignals.map(function (f) {
+            return { tier: f.tier, location: f.location, signal: f.signal, algorithm: f.algorithm || '' };
+          }),
+          hybridFindings: state.hybridFindings.map(function (f) {
+            return { tier: f.tier, originalTier: f.originalTier || '', location: f.location, signal: f.signal, algorithm: f.algorithm || '' };
+          }),
+          reviewedFindings: state.reviewedFindings.map(function (f) {
+            return { tier: f.tier, originalTier: f.originalTier || '', location: f.location, signal: f.signal, algorithm: f.algorithm || '' };
           })
         };
       }
@@ -2399,10 +2813,19 @@
       function buildCbom() {
         var scan = buildScanSnapshot();
         var assets = new Map();
+        var pqcAssetNames = new Set();
         scan.findings.forEach(function (finding) {
           if (!finding.algorithm) return;
           if (!assets.has(finding.algorithm)) assets.set(finding.algorithm, new Set());
           assets.get(finding.algorithm).add(finding.location);
+        });
+        scan.pqcSignals.forEach(function (sig) {
+          if (!sig.algorithm) return;
+          if (!assets.has(sig.algorithm)) {
+            assets.set(sig.algorithm, new Set());
+            pqcAssetNames.add(sig.algorithm);
+          }
+          assets.get(sig.algorithm).add(sig.location);
         });
         return {
           bomFormat: 'CycloneDX',
@@ -2410,14 +2833,16 @@
           version: 1,
           metadata: {
             timestamp: scan.timestamp,
-            tools: { components: [{ type: 'application', name: 'airgap-pqc-audit', version: '1.0.1' }] },
+            tools: { components: [{ type: 'application', name: 'airgap-pqc-audit', version: '1.1.0' }] },
             component: { type: 'application', name: scan.project || 'scanned-project' }
           },
           components: Array.from(assets, function (entry) {
             return {
               type: 'cryptographic-asset',
               name: entry[0],
-              description: 'Source pattern observation requiring manual verification.',
+              description: pqcAssetNames.has(entry[0])
+                ? 'Post-quantum cryptographic primitive observed in source.'
+                : 'Source pattern observation requiring manual verification.',
               cryptoProperties: { assetType: 'algorithm' },
               properties: Array.from(entry[1], function (location) {
                 return { name: 'airgap-pqc-audit:observation-location', value: location };

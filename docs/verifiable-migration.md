@@ -49,3 +49,40 @@ Audit reports are sensitive security artifacts—**never commit them to Git**. I
 The web scanner exports a CycloneDX 1.6 CBOM. Algorithm components list source pattern observations and their file locations. The `airgap-pqc-audit:scan` property includes the scan timestamp, coverage, and tiered finding locations. Review paths before sharing and verify production behavior separately.
 
 Re-scan the same project and input scope with v1.0.1 or newer to establish a comparable baseline. Earlier encrypted snapshots remain readable for review.
+
+---
+
+## 5. Verifying PQC Compliance on Re-Scan (`PQC READY` + `.pqc-audit.json`)
+
+Safe PQC migrations intentionally retain classical fallbacks during rollout (for example, `X25519` / `prime256v1` alongside `X25519MLKEM768` for TLS interoperability, or `Ed25519` alongside `ML-DSA-65` for staged dual-signed updates). Re-scanning a migrated repository distinguishes three outcomes:
+
+1. **`PQC READY (SOURCE VERIFIED)` (green):** Complete scan (`0` omissions), `0` actionable findings (`KEY`, `P0`–`P3`), and at least one verified PQC primitive (`ML-KEM`, `X25519MLKEM768`, `ML-DSA`, `SLH-DSA`, `aws-lc-rs`, etc.) or family-matched hybrid fallback detected in production source. Pair this with `scripts/check-tls-pqc.sh --strict` against live endpoints to complete runtime TLS verification.
+2. **Family-matched hybrid pairing:** Classical key-exchange fallback (`X25519`, `P-256`, `prime256v1`, `secp256r1`, `ECDH`) is classified as `HYBRID` only when paired with a PQC KEM primitive in the same file; classical signing (`Ed25519`, `ES256`, `RS256`, etc.) is classified as `HYBRID` only when paired with a PQC signature primitive in the same file. Private keys (`KEY`) and `P0` findings are never waived by hybrid pairing.
+3. **Auditable vendor exceptions (`.pqc-audit.json`):** External counterparties you cannot unilaterally rotate (such as Google OAuth2 `RS256` service-account assertions or an IdP's JWKS allowlist) can be documented in a root-level `.pqc-audit.json` file:
+
+```json
+{
+  "schema": "airgap-pqc-audit/exceptions/1",
+  "exceptions": [
+    {
+      "path": "src/auth/oauth.ts",
+      "tier": "P2",
+      "algorithm": "RSA RS256",
+      "category": "vendor-locked",
+      "reason": "Google OAuth2 service-account token endpoint mandates RS256 JWT assertions.",
+      "review_by": "2027-06-30"
+    }
+  ],
+  "ignore_paths": [
+    {
+      "path": "data/generated-catalog.json",
+      "reason": "Generated non-crypto UI catalog bundle exceeding the 1.5 MB text scan cap."
+    }
+  ]
+}
+```
+
+**Fail-closed guardrails:**
+- `tier: "KEY"` (private key headers) can never be excepted.
+- Every exception requires a concrete relative path (no wildcards or `..`), a `reason` (>= 10 characters), and a future `YYYY-MM-DD` `review_by` date. Expired exceptions automatically fail closed and re-surface as actionable findings with a visible policy warning.
+- Matched exceptions are never hidden; they remain visible under the **Reviewed / Info** filter chip, Markdown report, and CycloneDX CBOM scan metadata.
