@@ -90,7 +90,7 @@ FALLBACK_OUT="$("$OPENSSL_BIN" s_client -brief -connect "${HOST}:${PORT}" -serve
 PROTO="$(printf '%s\n' "$FALLBACK_OUT" | awk '/^Protocol version: TLSv/ {print $3; exit}')"
 CIPHER="$(printf '%s\n' "$FALLBACK_OUT" | awk '/^Ciphersuite: [[:alnum:]]/ && $2 != "NONE" && $2 != "0000" {print $2; exit}')"
 if [ "$FALLBACK_RC" -eq 0 ] && [ -n "$PROTO" ] && [ -n "$CIPHER" ]; then
-  printf -- '- **Status:** `PASS` — Classical fallback negotiated (`%s`, `%s`).\n' "$PROTO" "$CIPHER"
+  printf -- "- **Status:** \`PASS\` — Classical fallback negotiated (\`%s\`, \`%s\`).\n" "$PROTO" "$CIPHER"
 else
   echo "- **Status:** \`WARN\` — Classical fallback handshake failed; verify older clients are not bricked."
   FAILED=1
