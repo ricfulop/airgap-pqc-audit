@@ -45,6 +45,8 @@ search_code() (
       --glob '!build/**' \
       --glob '!.next/**' \
       --glob '!target/**' \
+      --glob '!.venv*/**' \
+      --glob '!venv*/**' \
       --glob '!*.min.js' \
       --glob '!*.map' \
       --glob '!*lock*' \
@@ -62,6 +64,8 @@ search_code() (
       --exclude-dir=build \
       --exclude-dir=.next \
       --exclude-dir=target \
+      --exclude-dir='.venv*' \
+      --exclude-dir='venv*' \
       --exclude='*.min.js' \
       --exclude='*.map' \
       --exclude='*lock*' \
@@ -97,7 +101,7 @@ echo
 progress "Step 1/5: Inventorying runtimes, containers, and lockfiles..."
 echo "## 1. Runtime, Container & Lockfile Inventory"
 find "$TARGET" \
-  \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target \) -prune -o \
+  \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target -o -name '.venv*' -o -name 'venv*' \) -prune -o \
   -type f \( \
     -name 'Dockerfile*' -o -name 'docker-compose*.yml' -o -name 'docker-compose*.yaml' -o \
     -name 'go.mod' -o -name 'go.sum' -o \
@@ -113,7 +117,7 @@ echo
 progress "Step 2/5: Inspecting key, certificate, and SSH files (metadata only)..."
 echo "## 2. Key, Certificate & SSH Files (Metadata Only)"
 KEY_FILES="$(find "$TARGET" \
-  \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target \) -prune -o \
+  \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target -o -name '.venv*' -o -name 'venv*' \) -prune -o \
   -type f \( \
     -name '*.pem' -o -name '*.crt' -o -name '*.cer' -o -name '*.key' -o \
     -name '*.p12' -o -name '*.pfx' -o -name '*.jks' -o -name '*.pub' -o \
@@ -143,7 +147,7 @@ echo
 progress "Step 3/5: Checking SOPS / age / GPG / SealedSecrets configs..."
 echo "## 3. Secrets-at-Rest & Encryption Configs (SOPS / age / SealedSecrets / Vault / GPG)"
 SECRETS_FILES="$(find "$TARGET" \
-  \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target \) -prune -o \
+  \( -name .git -o -name node_modules -o -name vendor -o -name dist -o -name build -o -name target -o -name '.venv*' -o -name 'venv*' \) -prune -o \
   -type f \( \
     -name '.sops.yaml' -o -name '.sops.yml' -o -name '*.age' -o -name '*.gpg' -o -name '*.asc' -o \
     -name '*sealed-secret*' -o -name '*sealedsecret*' \
