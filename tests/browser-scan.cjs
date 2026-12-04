@@ -141,6 +141,8 @@ async function main() {
   }
   await scanFileList([
     vfile('.venv-tools/lib/ec.py', 'curve = "P-256"\n'),
+    vfile('.claude/worktrees/agent-old/legacy.py', 'curve = "P-256"\n'),
+    vfile('.worktrees/old/legacy.py', 'alg = "Ed25519"\n'),
     vfile('src/test_auth.py', 'alg = "Ed25519"\n'),
     vfile('src/redact_vectors.json', '-----BEGIN RSA PRIVATE KEY-----\nTEST\n-----END RSA PRIVATE KEY-----\n'),
     vfile('formal/Rollover.tla', 'Key == "Ed25519"\n'),

@@ -1534,7 +1534,7 @@
       renderStack('ai-builders');
 
       // --- Scanner Rules ---
-      var SKIP_DIRS = /(^|\/)(\.git|node_modules|vendor|dist|build|\.next|target|\.venv[^/]*|venv[^/]*|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.tox|\.nox|\.terraform|__MACOSX)(\/|$)/i;
+      var SKIP_DIRS = /(^|\/)(\.git|node_modules|vendor|dist|build|\.next|target|\.venv[^/]*|venv[^/]*|__pycache__|\.pytest_cache|\.mypy_cache|\.ruff_cache|\.tox|\.nox|\.terraform|__MACOSX|\.claude\/worktrees|\.t3\/worktrees|\.worktrees)(\/|$)/i;
       var TEST_PATH = /(^|\/)(test|tests|__tests__|spec|specs|fixture|fixtures|mock|mocks|example|examples|sample|samples|formal)(\/|$)|(^|\/)(test_[^/]+|[^/]+_test\.[^/]+|[^/]+\.(test|spec)\.[^/]+|[^/]*_vectors\.[^/]+|[^/]+\.tla)$/i;
       var DOC_PATH = /\.(md|markdown|mdx|txt|rst|adoc)$/i;
       var BINARY_EXT = /\.(png|jpe?g|gif|webp|ico|svg|pdf|zip|gz|tar|tgz|woff2?|ttf|eot|mp4|mp3|mov|webm|mkv|avi|wav|flac|ogg|avif|heic|tiff?|bmp|pptx|docx|xlsx|exe|dll|so|dylib|class|jar|wasm|pyc|db|sqlite|npz|npy|pkl|pickle|onnx|parquet|arrow|h5|hdf5|blend|stl|glb|deb|rpm|dmg|pkg|whl|iso|bin)$/i;
