@@ -13,6 +13,8 @@
 
 *Written with ♡ by **Ric Fulop** at MIT Center for Bits and Atoms and General Flash from Cambridge, MA 🇺🇸. Stay frosty.*
 
+After a browser scan, click **Download Full Report (.md)** in the results to save the coverage summary and all recorded findings across the remediation stages.
+
 ---
 
 ## Why This Exists

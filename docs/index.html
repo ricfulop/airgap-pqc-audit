@@ -850,6 +850,7 @@
             <button id="copyWaveBtn" class="btn" type="button">Copy Step 1 Fix Instructions</button>
             <button id="rescanBtn" class="btn secondary" type="button">Re-Scan &amp; Verify Fix</button>
             <button id="copyDevBtn" class="btn secondary" type="button">Copy Note for My Developer</button>
+            <button id="downloadBtn" class="btn secondary" type="button">Download Full Report (.md)</button>
             <button id="printBtn" class="btn secondary" type="button">Print / Save 1-Page PDF</button>
           </div>
           <div id="copyNextTip" class="next-tip hidden">
@@ -908,7 +909,7 @@
         <details id="advancedDrawer" class="advanced-drawer">
           <summary>
             <span>Advanced: Vault, Audit Prompt &amp; Scan Exports ▾</span>
-            <span class="hint">.pqcvault · CycloneDX CBOM · Full ZDR Audit Prompt · Markdown</span>
+            <span class="hint">.pqcvault · CycloneDX CBOM · Full ZDR Audit Prompt</span>
           </summary>
           <div class="advanced-body">
             <button id="copyPromptBtn" class="btn sm" type="button">Copy Full ZDR Audit Prompt</button>
@@ -916,7 +917,6 @@
             <button id="vaultDiffBtn" class="btn secondary sm" type="button">Diff vs. Saved .pqcvault</button>
             <button id="openVaultBtn" class="btn secondary sm" type="button">Open Saved .pqcvault</button>
             <button id="cbomBtn" class="btn secondary sm" type="button">Export CycloneDX CBOM (.json)</button>
-            <button id="downloadBtn" class="btn secondary sm" type="button">Download Report (.md)</button>
             <button id="viewPromptBtn" class="btn secondary sm" type="button">Preview Current Wave Prompt</button>
           </div>
         </details>
@@ -2690,18 +2690,21 @@
 
       function buildMarkdownReport() {
         var plan = getWavePlan();
-        var total = plan.counts.KEY + plan.counts.P0 + plan.counts.P1 + plan.counts.P2 + plan.counts.P3;
         var pqcVerified = state.pqcSignals.length + state.hybridFindings.length;
-        var verdict = !scanComplete()
-          ? 'INCOMPLETE SCAN'
-          : (total === 0 && pqcVerified > 0 ? 'PQC READY (SOURCE VERIFIED)' : (total === 0 ? 'NO DIRECT MATCHES' : 'ACTIONABLE FINDINGS PRESENT'));
+        var verdict = document.getElementById('verdictBadge').textContent;
+        function reportText(value) {
+          return value.replace(/[\r\n]/g, ' ').replace(/`/g, "'").replace(/\|/g, '\\|');
+        }
+
         var lines = [
           '# PQC Local Browser Pre-Scan Report',
           '',
-          '- **Project:** `' + state.repoName + '`',
+          '- **Project:** `' + reportText(state.repoName) + '`',
           '- **Verdict:** ' + verdict,
           '- **Files read:** ' + state.scannedFiles,
           '- **Coverage:** ' + scanCoverage(),
+          '- **Omissions:** ' + state.omissions,
+          '- **Paths excluded by policy:** ' + state.ignoredByPolicy,
           '- **Non-test private keys:** ' + plan.counts.KEY,
           '- **Actionable findings:** P0=' + plan.counts.P0 +
             ', P1=' + plan.counts.P1 +
@@ -2714,29 +2717,37 @@
           '',
           '> **Security reminder:** Do NOT commit this report to Git. Store in a restricted security workspace.',
           '',
-          '## Findings',
+          'This report covers the findings recorded by the scanner. Review runtime defaults, dependencies, and hosted services separately.',
           '',
-          '| Tier | Location | Signal |',
-          '| --- | --- | --- |'
+          '## Remediation Plan'
         ];
-        state.findings.slice(0, 200).forEach(function (f) {
-          var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
-          lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
+
+        function appendFindings(findings) {
+          if (findings.length === 0) {
+            lines.push('', 'No findings recorded.');
+            return;
+          }
+          lines.push('', '| Tier | Location | Signal |', '| --- | --- | --- |');
+          findings.forEach(function (f) {
+            lines.push('| ' + f.tier + ' | `' + reportText(f.location) + '` | ' + reportText(f.signal) + ' |');
+          });
+        }
+
+        plan.defs.forEach(function (wave) {
+          lines.push('', '### ' + wave.label);
+          if (plan.counts[wave.id]) lines.push('', wave.desc);
+          appendFindings(state.findings.filter(function (f) { return f.tier === wave.id; }));
         });
-        if (state.pqcSignals.length > 0 || state.hybridFindings.length > 0) {
-          lines.push('', '## Verified PQC & Hybrid Patterns', '', '| Tier | Location | Signal |', '| --- | --- | --- |');
-          state.pqcSignals.concat(state.hybridFindings).slice(0, 200).forEach(function (f) {
-            var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
-            lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
-          });
-        }
-        if (state.reviewedFindings.length > 0) {
-          lines.push('', '## Reviewed Exceptions & Non-Security Info', '', '| Tier | Location | Signal |', '| --- | --- | --- |');
-          state.reviewedFindings.slice(0, 200).forEach(function (f) {
-            var location = f.location.replace(/[\r\n|]/g, ' ').replace(/`/g, "'");
-            lines.push('| ' + f.tier + ' | `' + location + '` | ' + f.signal + ' |');
-          });
-        }
+        [
+          ['PQC & Hybrid Observations', state.pqcSignals.concat(state.hybridFindings)],
+          ['Reviewed Exceptions & Non-Security Info', state.reviewedFindings],
+          ['Test Fixtures', state.testFindings],
+          ['Documentation & Notes', state.docFindings]
+        ].forEach(function (section) {
+          if (!section[1].length) return;
+          lines.push('', '## ' + section[0]);
+          appendFindings(section[1]);
+        });
         return lines.join('\n') + '\n';
       }
 

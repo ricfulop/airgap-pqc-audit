@@ -189,6 +189,22 @@ async function main() {
     assert.ok(!JSON.stringify(output).includes(sentinel));
   }
 
+  // The report includes findings beyond table and prompt limits, across all filters.
+  await scanFileList([
+    ...Array.from({ length: 205 }, (_, i) => vfile('src/auth-' + i + '.ts', jwt)),
+    vfile('src/old.ts', 'const alg = "MD5";'),
+    vfile('tests/auth.ts', jwt),
+    vfile('README.md', 'Uses ES256'),
+    vfile('src/pqc.py', 'alg = "ML-DSA-65"')
+  ], { repoName: 'full-report' });
+  state.filter = 'P3';
+  const fullReport = buildMarkdownReport();
+  assert.equal((fullReport.match(/src\/auth-\d+\.ts:1/g) || []).length, 205);
+  for (const entry of ['Wave 0', 'Wave 4', 'src/old.ts:1', 'tests/auth.ts:1', 'README.md:1', 'src/pqc.py:1']) {
+    assert.ok(fullReport.includes(entry), entry);
+  }
+  assert.ok(buildMarkdownReport().includes('## Remediation Plan'));
+
   // Re-verify clean PQC READY CBOM validates against CycloneDX 1.6 schema too.
   await scanFileList([
     vfile('.pqc-audit.json', JSON.stringify({
